@@ -8,7 +8,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const feedPath = path.resolve(
   __dirname,
-  '../../../../test/fixtures/rss.xml'
+  '../../test/fixtures/rss.xml'
 );
 const feedUrl = pathToFileURL(feedPath).href;
 
