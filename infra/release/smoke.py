@@ -159,7 +159,16 @@ def main():
             print(command('logs', '--tail=25', 'api', 'worker', 'migrate', 'web', *(['fixture'] if full else []), *(['qbittorrent'] if full and not simulated else [])))
             raise
         finally:
-            command('down', '-v', '--remove-orphans')
+            try:
+                command('down', '-v', '--remove-orphans')
+            finally:
+                if sys.platform == 'linux':
+                    # Native bind mounts retain container ownership, including restored files.
+                    subprocess.run(['docker', 'run', '--rm', '--network', 'none',
+                                    '--mount', f'type=bind,src={root},dst=/fixtures',
+                                    '--entrypoint', 'chown', 'acwilan/gamearr-worker:' + tag,
+                                    '-Rh', f'{os.getuid()}:{os.getgid()}', '/fixtures'],
+                                   check=True, timeout=30)
 
 if __name__ == '__main__':
     main()
