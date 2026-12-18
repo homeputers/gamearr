@@ -93,30 +93,8 @@ export class SupportService {
     const archive = archiver('zip', { zlib: { level: 9 } });
     archive.pipe(res);
     const settings = await readSettings();
-    const redactedSettings = {
-      ...settings,
-      providers: {
-        ...settings.providers,
-        rawgKey: settings.providers.rawgKey ? '[REDACTED]' : undefined,
-        igdbClientSecret: settings.providers.igdbClientSecret
-          ? '[REDACTED]'
-          : undefined,
-      },
-      downloads: {
-        ...settings.downloads,
-        qbittorrent: {
-          ...settings.downloads.qbittorrent,
-          password: settings.downloads.qbittorrent.password
-            ? '[REDACTED]'
-            : undefined,
-        },
-      },
-    };
-    const redacted = { config, settings: redactedSettings };
-    archive.append(JSON.stringify(redacted, null, 2), { name: 'config.json' });
-    if (existsSync(logFilePath)) {
-      archive.file(logFilePath, { name: 'app.log' });
-    }
+    const diagnostics = { features: settings.features, maxDatUploadMB: config.maxDatUploadMB };
+    archive.append(JSON.stringify(diagnostics, null, 2), { name: 'config.json' });
     await archive.finalize();
   }
 }

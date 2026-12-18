@@ -24,23 +24,32 @@ export class DownloadsService {
 
   async addMagnet(
     magnet: string,
+    libraryId: string,
     category?: string,
     extra: Record<string, unknown> = {},
   ) {
     const client = await this.getClient();
-    await client.addMagnet(magnet, { category });
+    await this.prisma.library.findUniqueOrThrow({ where: { id: libraryId } });
     const hashMatch = magnet.match(/btih:([^&]+)/i);
     const hash = hashMatch ? hashMatch[1] : undefined;
-    return this.prisma.download.create({
+    const download = await this.prisma.download.create({
       data: {
-        state: 'queued',
+        state: 'queued', libraryId, torrentHash: hash?.toLowerCase(),
         client: 'qbit',
         payload: { magnet, hash, category, ...extra },
       },
     });
+    try {
+      await client.addMagnet(magnet, { category, tag: download.id });
+    } catch (error) {
+      await this.prisma.download.update({ where: { id: download.id }, data: { state: 'submission_failed' } });
+      throw error;
+    }
+    return { id: download.id, state: download.state, libraryId };
   }
 
   async addFromSearch(opts: {
+    libraryId: string;
     indexerKey: string;
     id?: string;
     link?: string;
@@ -72,22 +81,26 @@ export class DownloadsService {
     if (!url) {
       throw new Error('No download link available');
     }
-    return this.addMagnet(url, category, { indexerKey, id });
+    return this.addMagnet(url, opts.libraryId, category, { indexerKey, id });
+  }
+
+  async setDestination(id: string, libraryId: string) {
+    await this.prisma.library.findUniqueOrThrow({ where: { id: libraryId } });
+    return this.prisma.download.update({ where: { id, libraryId: null }, data: { libraryId }, select: { id: true, libraryId: true } });
   }
 
   async list() {
-    const client = await this.getClient();
-    const torrents = await client.listTorrents();
+    const torrents = await this.getClient().then(client => client.listTorrents()).catch(() => []);
     const downloads = await this.prisma.download.findMany();
     const map = new Map(torrents.map((t) => [t.hash, t]));
     return downloads.map((d: any) => {
       const payload = (d.payload as any) || {};
-      const torrent = payload.hash ? map.get(payload.hash) : undefined;
+      const torrent = map.get(d.torrentHash ?? payload.hash) ?? torrents.find(t => t.tags?.split(',').some(tag => tag.trim() === d.id));
       return {
         id: d.id,
         client: d.client,
-        state: torrent?.state ?? d.state,
-        hash: payload.hash,
+        state: !d.libraryId ? 'needs_destination' : d.state === 'queued' ? torrent?.state ?? d.state : d.state,
+        hash: d.torrentHash ?? payload.hash,
         name: torrent?.name,
         progress: torrent?.progress,
         dlspeed: torrent?.dlspeed,
@@ -100,7 +113,7 @@ export class DownloadsService {
     const existing = await this.prisma.download.findUnique({ where: { id } });
     if (!existing) return null;
     const payload = (existing.payload as any) || {};
-    const hash = payload.hash as string | undefined;
+    const hash = (existing.torrentHash ?? payload.hash) as string | undefined;
     if (hash) {
       try {
         const client = await this.getClient();
@@ -117,7 +130,7 @@ export class DownloadsService {
     const existing = await this.prisma.download.findUnique({ where: { id } });
     if (!existing) return null;
     const payload = (existing.payload as any) || {};
-    const hash = payload.hash as string | undefined;
+    const hash = (existing.torrentHash ?? payload.hash) as string | undefined;
     if (hash) {
       try {
         const client = await this.getClient();
@@ -134,7 +147,7 @@ export class DownloadsService {
     const existing = await this.prisma.download.findUnique({ where: { id } });
     if (!existing) return null;
     const payload = (existing.payload as any) || {};
-    const hash = payload.hash as string | undefined;
+    const hash = (existing.torrentHash ?? payload.hash) as string | undefined;
     if (hash) {
       try {
         const client = await this.getClient();

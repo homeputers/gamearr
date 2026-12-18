@@ -1,0 +1,11 @@
+.git
+**/node_modules
+**/dist
+**/.env
+.env*
+**/.turbo
+**/logs
+data
+downloads
+lib
+.pnpm-store

@@ -18,11 +18,12 @@ export class GameService {
     const { platforms, regions, q } = filters;
     const releases = await this.prisma.release.findMany({
       where: {
+        artifacts: { some: {
+          OR: [{ multiPartGroup: null }, { format: { in: ['cue', 'gdi'] } }],
+          ...(platforms?.length ? { library: { platformId: { in: platforms } } } : {}),
+        } },
         ...(regions && regions.length ? { region: { in: regions } } : {}),
         ...(q ? { game: { title: { contains: q, mode: 'insensitive' } } } : {}),
-        ...(platforms && platforms.length
-          ? { artifacts: { some: { library: { platformId: { in: platforms } } } } }
-          : {}),
       },
       include: {
         game: true,
@@ -39,6 +40,8 @@ export class GameService {
     return releases.map((r: any) => ({
       id: r.id,
       title: r.game.title,
+      available: r.artifacts.some((a: any) => a.available),
+      matchSource: r.artifacts[0]?.matchSource,
       platform: r.artifacts[0]?.library.platform.name,
       year: undefined,
       coverUrl: undefined,

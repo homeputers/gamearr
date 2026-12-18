@@ -6,12 +6,14 @@ import { ZodValidationPipe } from '../zod-validation.pipe.js';
 
 const magnetSchema = z.object({
   magnet: z.string(),
+  libraryId: z.string().min(1),
   category: z.string().optional(),
 });
 
 const fromSearchSchema = z
   .object({
     indexerKey: z.string(),
+    libraryId: z.string().min(1),
     id: z.string().optional(),
     link: z.string().optional(),
     category: z.string().optional(),
@@ -33,18 +35,19 @@ export class DownloadsController {
   ) {}
 
   @Post('magnet')
-  @ApiBody({ schema: { properties: { magnet: { type: 'string' }, category: { type: 'string', nullable: true } } } })
+  @ApiBody({ schema: { properties: { libraryId: { type: 'string' }, magnet: { type: 'string' }, category: { type: 'string', nullable: true } } } })
   addMagnet(
     @Body(new ZodValidationPipe(magnetSchema))
-    body: { magnet: string; category?: string },
+    body: { libraryId: string; magnet: string; category?: string },
   ) {
-    return this.service.addMagnet(body.magnet, body.category);
+    return this.service.addMagnet(body.magnet, body.libraryId, body.category);
   }
 
   @Post('from-search')
   @ApiBody({
     schema: {
       properties: {
+        libraryId: { type: 'string' },
         indexerKey: { type: 'string' },
         id: { type: 'string', nullable: true },
         link: { type: 'string', nullable: true },
@@ -55,6 +58,7 @@ export class DownloadsController {
   addFromSearch(
     @Body(new ZodValidationPipe(fromSearchSchema))
     body: {
+      libraryId: string;
       indexerKey: string;
       id?: string;
       link?: string;
@@ -62,6 +66,12 @@ export class DownloadsController {
     },
   ) {
     return this.service.addFromSearch(body);
+  }
+
+  @Post(':id/destination')
+  @ApiBody({ schema: { type: 'object', required: ['libraryId'], properties: { libraryId: { type: 'string' } } } })
+  setDestination(@Param('id') id: string, @Body(new ZodValidationPipe(z.object({ libraryId: z.string().min(1) }))) body: { libraryId: string }) {
+    return this.service.setDestination(id, body.libraryId);
   }
 
   @Get()

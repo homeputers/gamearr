@@ -1,1 +1,1 @@
-export const storage = {};
+export { prisma } from './client.js';

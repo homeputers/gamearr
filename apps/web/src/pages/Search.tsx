@@ -75,6 +75,9 @@ function ChipsInput({ value, onChange }: { value: string[]; onChange: (v: string
 }
 
 export function Search() {
+  const libraries = useApiQuery<{ id: string; path: string }[]>({ queryKey: ['libraries'], path: '/libraries' });
+  const [destination, setDestination] = useState('');
+  const libraryId = destination || (libraries.data?.length === 1 ? libraries.data[0].id : '');
   const [title, setTitle] = useState('');
   const [platform, setPlatform] = useState('');
   const [year, setYear] = useState('');
@@ -101,7 +104,7 @@ export function Search() {
 
   const addFromSearch = useApiMutation<
     void,
-    { indexerKey: string; id?: string; link?: string }
+    { libraryId: string; indexerKey: string; id?: string; link?: string }
   >((v) => ({
     path: '/downloads/from-search',
     init: { method: 'POST', body: JSON.stringify(v) },
@@ -191,6 +194,10 @@ export function Search() {
       )}
       {results.length > 0 && (
         <div className="overflow-x-auto">
+          <label>Destination library <select value={libraryId} onChange={e => setDestination(e.target.value)}>
+            <option value="">Select library</option>
+            {libraries.data?.map(lib => <option key={lib.id} value={lib.id}>{lib.path}</option>)}
+          </select></label>
           <table className="min-w-full text-sm">
             <thead>
               <tr className="text-left">
@@ -218,9 +225,11 @@ export function Search() {
                   <td className="p-2">{r.score.toFixed(1)}</td>
                   <td className="p-2">
                     <button
+                      disabled={!libraryId || addFromSearch.isPending}
                       className="text-blue-600"
                       onClick={() =>
                         addFromSearch.mutate({
+                          libraryId,
                           indexerKey: r.indexer,
                           id: r.id,
                           link: r.link,

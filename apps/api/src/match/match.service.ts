@@ -1,22 +1,23 @@
 import { Injectable, NotFoundException, Inject } from '@nestjs/common';
 import { PrismaClient } from '@prisma/client';
-import { rawg } from '@gamearr/adapters';
+import { rawg, igdb } from '@gamearr/adapters';
 import { PrismaService } from '../prisma/prisma.service.js';
 
 @Injectable()
 export class MatchService {
   private readonly providers = {
-    rawg,
+    rawg, igdb,
   };
 
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
 
-  findUnmatched(skip: number, take: number) {
-    return this.prisma.artifact.findMany({
-      where: { releaseId: null },
+  async findUnmatched(skip: number, take: number) {
+    const artifacts = await this.prisma.artifact.findMany({
+      where: { matchSource: 'filename', available: true },
       skip,
       take,
     });
+    return artifacts.map(a => ({ ...a, size: a.size.toString() }));
   }
 
   async matchArtifact(
@@ -46,7 +47,7 @@ export class MatchService {
     });
     await this.prisma.artifact.update({
       where: { id: artifact.id },
-      data: { releaseId: release.id },
+      data: { releaseId: release.id, matchSource: 'manual' },
     });
     return { game, release };
   }

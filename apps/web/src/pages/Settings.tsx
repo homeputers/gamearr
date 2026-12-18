@@ -20,11 +20,6 @@ export function Settings() {
   return (
     <div className="p-4 space-y-4">
       <div>
-        <Link to="/settings/organize" className="text-blue-500 underline">
-          {t('organizeSettings')}
-        </Link>
-      </div>
-      <div>
         <Link to="/settings/exporters" className="text-blue-500 underline">
           {t('exporters')}
         </Link>

@@ -1,6 +1,6 @@
 import type { Job } from 'bullmq';
 import { logger, addActivity } from '@gamearr/shared';
-import prisma from '@gamearr/storage/src/client';
+import { prisma } from '@gamearr/storage';
 import { hashFile, parseCue, parseGdi } from '@gamearr/domain';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
@@ -9,7 +9,7 @@ interface HashJob {
   artifactId: string;
 }
 
-export async function hashProcessor(job: Job<HashJob>) {
+export async function hashProcessor(job: Pick<Job<HashJob>, "data">) {
   logger.info({ payload: job.data }, 'hash job');
   const { artifactId } = job.data;
   const artifact = await prisma.artifact.findUnique({
@@ -74,6 +74,7 @@ export async function hashProcessor(job: Job<HashJob>) {
     where: { id: artifactId },
     data,
   });
+  if (artifact.matchSource === 'manual') return;
   let datEntry = null;
   const activeDatFileId = artifact.library.platform.activeDatFileId;
   if (activeDatFileId) {
@@ -114,9 +115,9 @@ export async function hashProcessor(job: Job<HashJob>) {
         },
       });
     }
-    await prisma.artifact.update({
-      where: { id: artifactId },
-      data: { releaseId: release.id },
+    await prisma.artifact.updateMany({
+      where: { id: artifactId, matchSource: { not: 'manual' } },
+      data: { releaseId: release.id, matchSource: 'dat' },
     });
     await addActivity({
       type: 'match',
@@ -139,9 +140,9 @@ export async function hashProcessor(job: Job<HashJob>) {
     if (!release) {
       release = await prisma.release.create({ data: { gameId: game.id } });
     }
-    await prisma.artifact.update({
-      where: { id: artifactId },
-      data: { releaseId: release.id },
+    await prisma.artifact.updateMany({
+      where: { id: artifactId, matchSource: { not: 'manual' } },
+      data: { releaseId: release.id, matchSource: 'filename' },
     });
     await addActivity({
       type: 'match',

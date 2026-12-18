@@ -1,15 +1,13 @@
-export function renderTemplate(
-  ctx: Record<string, unknown>,
-  tpl: string,
-): string {
-  const proxy = new Proxy(ctx, {
-    has: () => true,
-    get(target, prop: string) {
-      const value = (target as any)[prop];
-      return value === undefined || value === null ? '' : value;
-    },
+const optionalDisc = '${disc? ` (Disc ${disc})`:``}';
+
+export function renderTemplate(ctx: Record<string, unknown>, template: string): string {
+  const expanded = template.split(optionalDisc).join(ctx.disc ? ' (Disc ${disc})' : '');
+  const field = /\$\{([a-zA-Z]+)\}/g;
+  if (expanded.replace(field, '').includes('${')) throw new Error('Unsupported template expression');
+  const name = expanded.replace(field, (_, key: string) => {
+    if (!['game', 'platform', 'disc', 'ext', 'name'].includes(key)) throw new Error('Unknown template field');
+    return String(ctx[key] ?? '');
   });
-  // eslint-disable-next-line no-new-func
-  const fn = new Function('ctx', 'with (ctx) { return `'+tpl+'`; }');
-  return fn(proxy);
+  if (/[\\/\x00]/.test(name) || name === '..') throw new Error('Template must produce a filename');
+  return name;
 }

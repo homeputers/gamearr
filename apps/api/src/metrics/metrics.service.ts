@@ -9,7 +9,7 @@ export class MetricsService {
   async summary() {
     const [games, unmatched] = await this.prisma.$transaction([
       this.prisma.game.count(),
-      this.prisma.artifact.count({ where: { releaseId: null } }),
+      this.prisma.artifact.count({ where: { matchSource: 'filename', available: true } }),
     ]);
 
     const activity = await readActivity();

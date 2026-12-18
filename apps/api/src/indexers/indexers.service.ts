@@ -49,8 +49,13 @@ export class IndexersService implements OnModuleInit {
     );
   }
 
-  list() {
-    return this.prisma.indexerConfig.findMany();
+  private publicConfig(row: IndexerConfig) {
+    const { apiKey, ...config } = row.config;
+    return { ...row, config: { ...config, apiKeyConfigured: !!apiKey } };
+  }
+
+  async list() {
+    return (await this.prisma.indexerConfig.findMany()).map(row => this.publicConfig(row));
   }
 
   async create(data: {
@@ -63,13 +68,18 @@ export class IndexersService implements OnModuleInit {
     if (created.isEnabled) {
       registerIndexer(this.buildIndexer(created));
     }
-    return created;
+    return this.publicConfig(created);
   }
 
   async update(
     key: string,
     data: { name?: string; config?: any; isEnabled?: boolean },
   ) {
+    if (data.config && !data.config.apiKey) {
+      const old = await this.prisma.indexerConfig.findUniqueOrThrow({ where: { key } });
+      const config = old.config as Record<string, unknown>;
+      if (config.apiKey) data.config.apiKey = config.apiKey;
+    }
     const updated = await this.prisma.indexerConfig.update({
       where: { key },
       data,
@@ -78,7 +88,7 @@ export class IndexersService implements OnModuleInit {
     if (updated.isEnabled) {
       registerIndexer(this.buildIndexer(updated));
     }
-    return updated;
+    return this.publicConfig(updated);
   }
 
   async remove(key: string) {

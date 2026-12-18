@@ -1,85 +1,95 @@
-version: "3.8"
+x-runtime: &runtime
+  DATABASE_URL: postgresql://gamearr:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@postgres:5432/gamearr
+  REDIS_URL: redis://redis:6379
+  DATA_ROOT: /data
+  DOWNLOADS_ROOT: /data
+  MAX_DAT_UPLOAD_MB: ${MAX_DAT_UPLOAD_MB:-512}
+  DAT_PRUNE_KEEP: ${DAT_PRUNE_KEEP:-2}
+  QBIT_REMOTE_ROOT: ${QBIT_REMOTE_ROOT:-/downloads}
+  LIB_ROOT: /library
+  SETTINGS_KEY: ${SETTINGS_KEY:?set SETTINGS_KEY}
+  AUTH_TOKEN: ${AUTH_TOKEN:?set AUTH_TOKEN}
+
 services:
   postgres:
     image: postgres:16
-    restart: unless-stopped
     environment:
       POSTGRES_DB: gamearr
       POSTGRES_USER: gamearr
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
+    volumes: [postgres_data:/var/lib/postgresql/data]
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U gamearr"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
+      test: [CMD, pg_isready, -U, gamearr]
+      interval: 3s
+      timeout: 3s
+      retries: 20
   redis:
     image: redis:7
+    command: [redis-server, --appendonly, 'yes']
+    volumes: [redis_data:/data]
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  migrate:
+    image: acwilan/gamearr-api:${GAMEARR_VERSION:-dev}
+    build: {context: ., dockerfile: apps/api/Dockerfile}
+    environment: *runtime
+    volumes: &api_storage
+      - &data_mount
+        type: bind
+        source: ${DATA_ROOT:-./data}
+        target: /data
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${LIB_ROOT:-./lib}
+        target: /library
+        read_only: true
+        bind: {create_host_path: false}
+    command: [sh, -ec, "node apps/api/preflight.mjs && pnpm --filter @gamearr/storage exec prisma migrate deploy"]
+    depends_on:
+      postgres: {condition: service_healthy}
+  api:
+    image: acwilan/gamearr-api:${GAMEARR_VERSION:-dev}
+    build: {context: ., dockerfile: apps/api/Dockerfile}
+    environment: *runtime
+    restart: unless-stopped
+    volumes: *api_storage
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/ready',{signal:AbortSignal.timeout(3000)}).then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+    depends_on: &ready
+      migrate: {condition: service_completed_successfully}
+      redis: {condition: service_healthy}
+  worker:
+    image: acwilan/gamearr-worker:${GAMEARR_VERSION:-dev}
+    build: {context: ., dockerfile: apps/worker/Dockerfile}
+    environment: *runtime
     restart: unless-stopped
     volumes:
-      - redis_data:/data
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-  api:
-    build:
-      context: .
-      dockerfile: apps/api/Dockerfile
-    restart: unless-stopped
-    environment:
-      DB_URL: postgres://gamearr:${POSTGRES_PASSWORD}@postgres:5432/gamearr
-      REDIS_URL: redis://redis:6379
-      FRONTEND_URL: http://localhost:5173
-    ports:
-      - "3000:3000"
-    depends_on:
-      postgres:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:3000/health"]
-      interval: 30s
-      timeout: 10s
-      retries: 5
-  worker:
-    build:
-      context: .
-      dockerfile: apps/worker/Dockerfile
-    restart: unless-stopped
-    environment:
-      DB_URL: postgres://gamearr:${POSTGRES_PASSWORD}@postgres:5432/gamearr
-      REDIS_URL: redis://redis:6379
-    depends_on:
-      postgres:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-    healthcheck:
-      test: ["CMD", "node", "-e", "process.exit(0)"]
-      interval: 30s
-      timeout: 10s
-      retries: 5
+      - *data_mount
+      - type: bind
+        source: ${LIB_ROOT:-./lib}
+        target: /library
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${DOWNLOADS_ROOT:-./downloads}
+        target: /downloads
+        read_only: true
+        bind: {create_host_path: false}
+    depends_on: *ready
   web:
-    build:
-      context: .
-      dockerfile: apps/web/Dockerfile
+    image: acwilan/gamearr-web:${GAMEARR_VERSION:-dev}
+    build: {context: ., dockerfile: apps/web/Dockerfile}
+    ports: ["${WEB_BIND:-127.0.0.1}:${WEB_PORT:-5173}:5173"]
     restart: unless-stopped
     environment:
-      VITE_API_URL: http://api:3000
-    ports:
-      - "5173:5173"
-    depends_on:
-      api:
-        condition: service_healthy
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:5173"]
-      interval: 30s
-      timeout: 10s
-      retries: 5
+      ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH:?set ADMIN_PASSWORD_HASH}
+      AUTH_TOKEN: ${AUTH_TOKEN}
+    depends_on: [api]
 volumes:
   postgres_data:
   redis_data:

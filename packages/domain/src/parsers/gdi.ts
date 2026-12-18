@@ -14,7 +14,7 @@ export function parseGdi(content: string): GdiImage {
   const lines = content.trim().split(/\r?\n/);
   const tracks: GdiTrack[] = [];
   for (const line of lines.slice(1)) {
-    const parts = line.trim().split(/\s+/);
+    const parts = line.match(/"[^"]*"|[^\s]+/g) ?? [];
     if (parts.length >= 6) {
       tracks.push({
         track: Number(parts[0]),

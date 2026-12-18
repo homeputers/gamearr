@@ -2,7 +2,7 @@
 
 ## Prerequisites
 
-- [Node.js](https://nodejs.org/) 18+
+- [Node.js](https://nodejs.org/) 24 LTS
 - [pnpm](https://pnpm.io/)
 - [Docker Compose](https://docs.docker.com/compose/)
 
@@ -19,9 +19,10 @@
    ```
 4. Run all apps:
    ```bash
+   pnpm -w build
    pnpm -w dev
    ```
 
 Individual apps can be started with `pnpm dev:api`, `pnpm dev:worker`, or `pnpm dev:web`.
 
-If `AUTH_TOKEN` is set for the API, set `VITE_API_TOKEN` in your environment so the web app includes it in requests.
+The local API can run on localhost with an unset `AUTH_TOKEN`. Use the authenticated Compose deployment for network access.

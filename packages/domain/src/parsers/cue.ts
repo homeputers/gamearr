@@ -14,7 +14,7 @@ export function parseCue(content: string): CueSheet {
   const lines = content.split(/\r?\n/);
   let currentFile: string | null = null;
   for (const line of lines) {
-    const fileMatch = line.match(/^FILE\s+"(.+?)"/i);
+    const fileMatch = line.match(/^\s*FILE\s+"(.+?)"/i);
     if (fileMatch) {
       currentFile = fileMatch[1];
       continue;

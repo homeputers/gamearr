@@ -40,41 +40,46 @@ export class SettingsService {
 
   async getProviders() {
     const settings = await readSettings();
-    const { providers = {}, downloads = {}, features = {} } = settings as any;
-    return { providers, downloads, features };
+    const { providers, downloads, features } = settings;
+    return {
+      providers: {
+        igdbClientId: providers.igdbClientId,
+        rawgKeyConfigured: !!providers.rawgKey,
+        igdbClientSecretConfigured: !!providers.igdbClientSecret,
+        tgdbApiKeyConfigured: !!providers.tgdbApiKey,
+      },
+      downloads: Object.fromEntries(Object.entries(downloads).map(([name, value]) => {
+        const { password, ...client } = value;
+        return [name, { ...client, passwordConfigured: !!password }];
+      })),
+      features,
+    };
   }
 
-  async setProviders(body: { providers: any; downloads?: any; features: Record<string, boolean> }) {
+  async setProviders(body: { providers: Record<string, string>; downloads?: Record<string, any>; features: Record<string, boolean> }) {
     const settings = await readSettings();
-    const updated = {
-      ...settings,
-      providers: body.providers,
-      downloads: { ...settings.downloads, ...(body.downloads || {}) },
-      features: body.features,
-    };
-    await writeSettings(updated);
+    for (const key of ['rawgKey', 'igdbClientId', 'igdbClientSecret', 'tgdbApiKey'] as const) {
+      if (body.providers?.[key]) settings.providers[key] = body.providers[key];
+    }
+    for (const name of ['transmission', 'sab'] as const) {
+      const input = body.downloads?.[name];
+      if (input) settings.downloads[name] = { ...input, password: input.password || settings.downloads[name].password };
+    }
+    settings.features = body.features ?? settings.features;
+    await writeSettings(settings);
     await this.clearSearchCache();
-    return {
-      providers: updated.providers,
-      downloads: updated.downloads,
-      features: updated.features,
-    };
+    return this.getProviders();
   }
 
   async getQbit() {
-    const settings = await readSettings();
-    return settings.downloads.qbittorrent;
+    return (await this.getProviders()).downloads.qbittorrent;
   }
 
   async setQbit(body: any) {
     const settings = await readSettings();
-    const updated = {
-      ...settings,
-      downloads: { ...settings.downloads, qbittorrent: body },
-    };
-    await writeSettings(updated);
-    await this.clearSearchCache();
-    return body;
+    const old = settings.downloads.qbittorrent;
+    settings.downloads.qbittorrent = { ...old, ...body, password: body.password || old.password };
+    await writeSettings(settings);
+    return this.getQbit();
   }
 }
-

@@ -30,7 +30,7 @@ export function SettingsExporters() {
 
   return (
     <div className="p-4 space-y-4">
-      {data?.map((exp) => {
+      {data?.filter(exp => exp.id === "emulationstation").map((exp) => {
         const isLoading = mutation.isPending && exportingId === exp.id;
         return (
           <div key={exp.id} className="border rounded p-4 space-y-2">

@@ -1,0 +1,21 @@
+:5173 {
+	basic_auth {
+		admin {$ADMIN_PASSWORD_HASH}
+	}
+	@crossSiteWrite {
+		path /api/*
+		header Sec-Fetch-Site cross-site
+		method POST PUT PATCH DELETE
+	}
+	respond @crossSiteWrite 403
+	handle_path /api/* {
+		reverse_proxy api:3000 {
+			header_up Authorization "Bearer {$AUTH_TOKEN}"
+		}
+	}
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+}
