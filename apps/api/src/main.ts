@@ -1,6 +1,6 @@
 import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
-import pinoHttp from 'pino-http';
+import { pinoHttp } from 'pino-http';
 import type { Request, Response, NextFunction } from 'express';
 import { mkdirSync } from 'node:fs';
 import helmet from 'helmet';
