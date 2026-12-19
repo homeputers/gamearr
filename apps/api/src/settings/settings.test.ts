@@ -64,13 +64,13 @@ test('PUT /settings/providers saves settings', async () => {
     body: JSON.stringify(body),
   });
   const json = await res.json();
-  assert.equal(json.providers.rawgKey, 'key');
+  assert.equal(json.providers.rawgKey, undefined);
   const file = await fs.readFile(path.join(tmp, 'settings.json'), 'utf8');
   const parsed = JSON.parse(file);
   assert.equal(parsed.providers.rawgKey, 'key');
   const getRes = await fetch(`http://localhost:${port}/settings/providers`);
   const got = await getRes.json();
-  assert.equal(got.providers.rawgKey, 'key');
+  assert.equal(got.providers.rawgKeyConfigured, true);
   assert.equal(got.features.experimental, true);
   await app.close();
 });
@@ -90,7 +90,8 @@ test('PUT /settings/downloads/qbit encrypts password', async () => {
   assert.notEqual(parsed.downloads.qbittorrent.password, 'p');
   const getRes = await fetch(`http://localhost:${port}/settings/downloads/qbit`);
   const got = await getRes.json();
-  assert.equal(got.password, 'p');
+  assert.equal(got.password, undefined);
+  assert.equal(got.passwordConfigured, true);
   await app.close();
 });
 

@@ -1,12 +1,11 @@
+import { importProcessor } from './processors/import.js';
+import { startWatchQbittorrent } from './watchQbittorrent.js';
 import { Queue, Worker } from 'bullmq';
 import { mkdirSync } from 'node:fs';
 import { config, logger, withCorrelationId } from '@gamearr/shared';
-import { scanProcessor } from './processors/scan';
-import { hashProcessor } from './processors/hash';
-import { importProcessor } from './processors/import';
-import { datProcessor } from './processors/dat';
-import { startWatchCompleted } from './watchCompleted.js';
-import { startWatchQbittorrent } from './watchQbittorrent.js';
+import { scanProcessor } from './processors/scan.js';
+import { hashProcessor } from './processors/hash.js';
+import { datProcessor } from './processors/dat.js';
 import { startDatPrune } from './watchDat.js';
 
 if (!config.redisUrl) {
@@ -35,17 +34,24 @@ new Worker(
   connection,
 );
 new Worker(
-  importQueue.name,
-  (job: any) => withCorrelationId(() => importProcessor(job), job.id),
-  connection,
-);
-new Worker(
   datQueue.name,
   (job: any) => withCorrelationId(() => datProcessor(job), job.id),
   connection,
 );
 
 logger.info({ queues: [scanQueue.name, hashQueue.name, importQueue.name, datQueue.name] }, 'worker started');
-startWatchCompleted();
-startWatchQbittorrent(importQueue);
 startDatPrune(datQueue);
+
+new Worker(importQueue.name, importProcessor, connection);
+startWatchQbittorrent(importQueue);
+
+async function heartbeat() {
+  try {
+    const client = await scanQueue.client;
+    await client.set('gamearr:worker:alive', String(Date.now()), 'EX', 30);
+  } catch (err) {
+    logger.error({ err }, 'Worker heartbeat failed');
+  }
+}
+void heartbeat();
+setInterval(heartbeat, 10000);

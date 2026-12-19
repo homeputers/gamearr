@@ -1,4 +1,4 @@
-let token = import.meta.env.VITE_API_TOKEN || '';
+let token = '';
 
 export function getToken(): string | null {
   return token || null;

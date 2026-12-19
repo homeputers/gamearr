@@ -43,7 +43,13 @@ export function Downloads() {
     refetchInterval: 3000,
   });
 
-  const pauseMut = useApiMutation<void, { id: string }>(
+  const libraries = useApiQuery<{ id: string; path: string }[]>({ queryKey: ['libraries'], path: '/libraries' });
+  const destination = useApiMutation<unknown, { id: string; libraryId: string }>(
+    ({ id, libraryId }) => ({ path: '/downloads/' + id + '/destination', init: { method: 'POST', body: JSON.stringify({ libraryId }) } }),
+    { onSuccess: () => queryClient.invalidateQueries({ queryKey: ['downloads'] }) },
+  );
+
+  const pauseMut = useApiMutation<void, { id: string }, { prev?: Download[] }>(
     (v) => ({
       path: `/downloads/${v.id}/pause`,
       init: { method: 'POST' },
@@ -66,7 +72,7 @@ export function Downloads() {
     },
   );
 
-  const resumeMut = useApiMutation<void, { id: string }>(
+  const resumeMut = useApiMutation<void, { id: string }, { prev?: Download[] }>(
     (v) => ({
       path: `/downloads/${v.id}/resume`,
       init: { method: 'POST' },
@@ -89,7 +95,7 @@ export function Downloads() {
     },
   );
 
-  const removeMut = useApiMutation<void, { id: string }>(
+  const removeMut = useApiMutation<void, { id: string }, { prev?: Download[] }>(
     (v) => ({
       path: `/downloads/${v.id}`,
       init: { method: 'DELETE' },
@@ -145,10 +151,15 @@ export function Downloads() {
                     />
                   </div>
                 </td>
-                <td className="p-2">{formatSpeed(d.dlspeed)}</td>
-                <td className="p-2">{formatEta(d.eta)}</td>
+                <td className="p-2">{formatSpeed(d.dlspeed ?? 0)}</td>
+                <td className="p-2">{formatEta(d.eta ?? 0)}</td>
                 <td className="p-2">
-                  {d.state}{' '}
+                  {d.state}
+                  {d.state === 'needs_destination' && <select aria-label="Destination library" value=""
+                    onChange={e => destination.mutate({id: d.id, libraryId: e.target.value})}>
+                    <option value="">Select library</option>
+                    {libraries.data?.map(l => <option key={l.id} value={l.id}>{l.path}</option>)}
+                  </select>}
                   {d.state === 'completed' && (
                     <a href="/activity" className="text-blue-600 ml-2">
                       Show in Imports

@@ -1,5 +1,5 @@
 import { Controller, Get, Query } from '@nestjs/common';
-import { MetadataService } from './metadata.service';
+import { MetadataService } from './metadata.service.js';
 
 @Controller('metadata')
 export class MetadataController {

@@ -30,6 +30,7 @@ model Library {
   platform   Platform   @relation(fields: [platformId], references: [id])
   artifacts  Artifact[]
   autoOrganizeOnImport Boolean  @default(true)
+  downloads Download[]
   lastScannedAt        DateTime?
 }
 
@@ -38,7 +39,10 @@ model Artifact {
   libraryId      String
   library        Library  @relation(fields: [libraryId], references: [id])
   path           String
-  size           Int
+  size           BigInt
+  modifiedAt     DateTime?
+  matchSource    String @default("filename")
+  available      Boolean @default(true)
   crc32          String?
   sha1           String?
   format         String?
@@ -114,6 +118,9 @@ model Download {
   client    String
   payload   Json
   createdAt DateTime @default(now()) @map("created_at")
+  libraryId String?
+  library Library? @relation(fields: [libraryId], references: [id], onDelete: Restrict)
+  torrentHash String?
   doneAt    DateTime? @map("done_at")
 }
 

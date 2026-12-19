@@ -14,9 +14,9 @@ import {
 import { ApiTags, ApiOperation, ApiConsumes } from '@nestjs/swagger';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { tmpdir } from 'node:os';
-import { PlatformService } from './platform.service';
-import { CreatePlatformDto, UpdatePlatformDto, createPlatformSchema, updatePlatformSchema } from './dto';
-import { ZodValidationPipe } from '../zod-validation.pipe';
+import { PlatformService } from './platform.service.js';
+import { CreatePlatformDto, UpdatePlatformDto, createPlatformSchema, updatePlatformSchema } from './dto.js';
+import { ZodValidationPipe } from '../zod-validation.pipe.js';
 import { config } from '@gamearr/shared';
 
 @ApiTags('Platforms')

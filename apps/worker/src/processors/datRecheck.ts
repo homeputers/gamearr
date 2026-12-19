@@ -1,5 +1,5 @@
 import type { Job } from 'bullmq';
-import prisma from '@gamearr/storage/src/client';
+import { prisma } from '@gamearr/storage';
 import { logger, addActivity } from '@gamearr/shared';
 
 interface RecheckJob {
@@ -23,7 +23,7 @@ export async function datRecheckProcessor(job: Job<RecheckJob>) {
   }
   const artifacts = await prisma.artifact.findMany({
     where: {
-      releaseId: null,
+      matchSource: 'filename',
       library: { platformId },
       OR: [{ crc32: { not: null } }, { sha1: { not: null } }],
     },
@@ -35,7 +35,7 @@ export async function datRecheckProcessor(job: Job<RecheckJob>) {
       where: {
         platformId,
         datFileId: platform.activeDatFileId,
-        OR: [{ hashCrc: artifact.crc32 }, { hashSha1: artifact.sha1 }],
+        OR: [...(artifact.crc32 ? [{ hashCrc: artifact.crc32 }] : []), ...(artifact.sha1 ? [{ hashSha1: artifact.sha1 }] : [])],
       },
     });
     if (!datEntry) continue;
@@ -67,9 +67,9 @@ export async function datRecheckProcessor(job: Job<RecheckJob>) {
         },
       });
     }
-    await prisma.artifact.update({
-      where: { id: artifact.id },
-      data: { releaseId: release.id },
+    await prisma.artifact.updateMany({
+      where: { id: artifact.id, matchSource: 'filename' },
+      data: { releaseId: release.id, matchSource: 'dat' },
     });
     matched++;
   }

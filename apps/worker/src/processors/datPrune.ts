@@ -1,6 +1,6 @@
 import type { Job } from 'bullmq';
 import { promises as fs } from 'node:fs';
-import prisma from '@gamearr/storage/src/client';
+import { prisma } from '@gamearr/storage';
 import { config, logger } from '@gamearr/shared';
 
 interface DatPruneJob {
@@ -22,7 +22,7 @@ export async function datPruneProcessor(job: Job<DatPruneJob>) {
       select: { id: true, path: true },
     });
 
-    const inactive = datFiles.filter((df) => df.id !== platform.activeDatFileId);
+    const inactive = datFiles.filter((df) => df.id !== platform.activeDatFileId && !df.path.startsWith('legacy:'));
     const toPrune = inactive.slice(keep);
 
     for (const file of toPrune) {

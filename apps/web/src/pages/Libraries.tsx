@@ -26,7 +26,7 @@ interface Platform {
 const schema = z.object({
   platformId: z.string().min(1, 'Platform is required'),
   rootPath: z.string().min(1, 'Path is required'),
-  autoOrganizeOnImport: z.boolean().default(true),
+  autoOrganizeOnImport: z.boolean(),
 });
 
 type FormValues = z.infer<typeof schema>;
@@ -65,7 +65,7 @@ export function Libraries() {
     }
   }, [open, editing, form]);
 
-  const createMutation = useApiMutation<Library, FormValues>(
+  const createMutation = useApiMutation<Library, FormValues, { previous?: Library[] }>(
     (values) => ({
       path: '/libraries',
       init: {
@@ -131,7 +131,7 @@ export function Libraries() {
       },
     );
 
-  const deleteMutation = useApiMutation<void, string>(
+  const deleteMutation = useApiMutation<void, string, { previous?: Library[] }>(
     (id) => ({ path: `/libraries/${id}`, init: { method: 'DELETE' } }),
     {
       onMutate: async (id) => {
@@ -162,21 +162,6 @@ export function Libraries() {
         toast('Scan started');
         queryClient.invalidateQueries({ queryKey: ['libraries'] });
       },
-    },
-  );
-
-  const toggleMutation = useApiMutation<Library, { id: string; value: boolean }>(
-    ({ id, value }) => ({
-      path: `/libraries/${id}`,
-      init: {
-        method: 'PUT',
-        body: JSON.stringify({ autoOrganizeOnImport: value }),
-      },
-    }),
-    {
-      onError: (err) => toast.error(err.message),
-      onSuccess: () =>
-        queryClient.invalidateQueries({ queryKey: ['libraries'] }),
     },
   );
 
@@ -218,7 +203,6 @@ export function Libraries() {
             <th className="px-2 py-1">Last Scanned</th>
             <th className="px-2 py-1">Artifacts</th>
             <th className="px-2 py-1">Unmatched</th>
-            <th className="px-2 py-1">Auto-organize</th>
             <th className="px-2 py-1">Actions</th>
           </tr>
         </thead>
@@ -232,15 +216,6 @@ export function Libraries() {
               </td>
               <td className="px-2 py-1">{lib.artifactCount}</td>
               <td className="px-2 py-1">{lib.unmatchedCount}</td>
-              <td className="px-2 py-1">
-                <input
-                  type="checkbox"
-                  checked={lib.autoOrganizeOnImport}
-                  onChange={(e) =>
-                    toggleMutation.mutate({ id: lib.id, value: e.target.checked })
-                  }
-                />
-              </td>
               <td className="px-2 py-1 space-x-2">
                 <Button className="h-8 px-2" onClick={() => scanMutation.mutate(lib.id)}>
                   Scan now
@@ -299,16 +274,6 @@ export function Libraries() {
                     {form.formState.errors.rootPath.message}
                   </p>
                 )}
-              </div>
-              <div className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  {...form.register('autoOrganizeOnImport')}
-                  id="autoOrganizeOnImport"
-                />
-                <label htmlFor="autoOrganizeOnImport" className="text-sm">
-                  Auto-organize on import
-                </label>
               </div>
               <div className="flex justify-end gap-2">
                 <Button

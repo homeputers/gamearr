@@ -14,14 +14,159 @@ export interface paths {
   "/live": {
     get: operations["HealthController_live"];
   };
+  "/libraries": {
+    get: operations["LibraryController_findAll"];
+    post: operations["LibraryController_create"];
+  };
+  "/libraries/{id}": {
+    put: operations["LibraryController_update"];
+    delete: operations["LibraryController_remove"];
+  };
+  "/libraries/{id}/scan": {
+    post: operations["LibraryController_scan"];
+  };
+  "/metadata/search": {
+    get: operations["MetadataController_search"];
+  };
+  "/artifacts/unmatched": {
+    get: operations["MatchController_getUnmatched"];
+  };
+  "/artifacts/{id}/match": {
+    post: operations["MatchController_match"];
+  };
+  "/imports/organize": {
+    post: operations["ImportsController_organize"];
+  };
+  "/imports/activity": {
+    get: operations["ImportsController_activity"];
+  };
+  "/imports/activity/{id}/retry": {
+    post: operations["ImportsController_retry"];
+  };
+  "/downloads/magnet": {
+    post: operations["DownloadsController_addMagnet"];
+  };
+  "/downloads/from-search": {
+    post: operations["DownloadsController_addFromSearch"];
+  };
+  "/downloads/{id}/destination": {
+    post: operations["DownloadsController_setDestination"];
+  };
+  "/downloads": {
+    get: operations["DownloadsController_list"];
+  };
+  "/downloads/test": {
+    post: operations["DownloadsController_test"];
+  };
+  "/downloads/{id}/pause": {
+    post: operations["DownloadsController_pause"];
+  };
+  "/downloads/{id}/resume": {
+    post: operations["DownloadsController_resume"];
+  };
+  "/downloads/{id}": {
+    delete: operations["DownloadsController_remove"];
+  };
+  "/exports": {
+    get: operations["ExportsController_status"];
+  };
+  "/exports/emulationstation": {
+    post: operations["ExportsController_emulationstation"];
+  };
+  "/exports/playnite": {
+    post: operations["ExportsController_playnite"];
+  };
+  "/exports/steam": {
+    post: operations["ExportsController_steam"];
+  };
   "/platforms": {
+    /** List platforms */
     get: operations["PlatformController_findAll"];
+    /** Create platform */
     post: operations["PlatformController_create"];
   };
   "/platforms/{id}": {
+    /** Get platform details */
     get: operations["PlatformController_findOne"];
+    /** Delete platform */
     delete: operations["PlatformController_remove"];
+    /** Update platform */
     patch: operations["PlatformController_update"];
+  };
+  "/platforms/{id}/dat/upload": {
+    /** Upload DAT file */
+    post: operations["PlatformController_uploadDat"];
+  };
+  "/platforms/{id}/dat/{datFileId}/activate": {
+    /** Activate DAT file */
+    post: operations["PlatformController_activate"];
+  };
+  "/platforms/{id}/dat/recheck": {
+    /** Recheck unmatched artifacts against active DAT */
+    post: operations["PlatformController_recheck"];
+  };
+  "/platforms/{id}/dat/{datFileId}/deactivate": {
+    /** Deactivate DAT file */
+    post: operations["PlatformController_deactivate"];
+  };
+  "/games": {
+    get: operations["GameController_findAll"];
+  };
+  "/games/duplicates": {
+    get: operations["GameController_duplicates"];
+  };
+  "/games/duplicates/apply": {
+    post: operations["GameController_applyDuplicates"];
+  };
+  "/settings/organize": {
+    get: operations["SettingsController_getOrganize"];
+    put: operations["SettingsController_setOrganize"];
+  };
+  "/settings/providers": {
+    get: operations["SettingsController_getProviders"];
+    put: operations["SettingsController_setProviders"];
+  };
+  "/settings/downloads/qbit": {
+    get: operations["SettingsController_getQbit"];
+    put: operations["SettingsController_setQbit"];
+  };
+  "/providers/test": {
+    post: operations["ProvidersController_test"];
+  };
+  "/metrics/summary": {
+    get: operations["MetricsController_summary"];
+  };
+  "/metrics/timeseries": {
+    get: operations["MetricsController_timeseries"];
+  };
+  "/support/logs": {
+    get: operations["SupportController_getLogs"];
+  };
+  "/support/logs/stream": {
+    get: operations["SupportController_streamLogs"];
+  };
+  "/support/bundle": {
+    post: operations["SupportController_bundle"];
+  };
+  "/search": {
+    get: operations["SearchController_search"];
+  };
+  "/organize/preview": {
+    post: operations["OrganizeController_preview"];
+  };
+  "/organize/library/{id}": {
+    post: operations["OrganizeController_organizeLibrary"];
+  };
+  "/indexers": {
+    get: operations["IndexersController_list"];
+    post: operations["IndexersController_create"];
+  };
+  "/indexers/{key}": {
+    delete: operations["IndexersController_remove"];
+    patch: operations["IndexersController_update"];
+  };
+  "/indexers/{key}/test": {
+    post: operations["IndexersController_test"];
   };
 }
 
@@ -64,6 +209,263 @@ export interface operations {
       };
     };
   };
+  LibraryController_findAll: {
+    responses: {
+      200: {
+        content: never;
+      };
+    };
+  };
+  LibraryController_create: {
+    responses: {
+      201: {
+        content: never;
+      };
+    };
+  };
+  LibraryController_update: {
+    parameters: {
+      path: {
+        id: string;
+      };
+    };
+    responses: {
+      200: {
+        content: never;
+      };
+    };
+  };
+  LibraryController_remove: {
+    parameters: {
+      path: {
+        id: string;
+      };
+    };
+    responses: {
+      200: {
+        content: never;
+      };
+    };
+  };
+  LibraryController_scan: {
+    parameters: {
+      path: {
+        id: string;
+      };
+    };
+    responses: {
+      202: {
+        content: {
+          "application/json": {
+            /** @enum {string} */
+            status: "queued";
+            jobId: string;
+          };
+        };
+      };
+    };
+  };
+  MetadataController_search: {
+    parameters: {
+      query: {
+        q: string;
+        platform: string;
+        year: string;
+      };
+    };
+    responses: {
+      200: {
+        content: never;
+      };
+    };
+  };
+  MatchController_getUnmatched: {
+    responses: {
+      200: {
+        content: never;
+      };
+    };
+  };
+  MatchController_match: {
+    parameters: {
+      path: {
+        id: string;
+      };
+    };
+    responses: {
+      201: {
+        content: never;
+      };
+    };
+  };
+  ImportsController_organize: {
+    responses: {
+      201: {
+        content: never;
+      };
+    };
+  };
+  ImportsController_activity: {
+    responses: {
+      200: {
+        content: never;
+      };
+    };
+  };
+  ImportsController_retry: {
+    parameters: {
+      path: {
+        id: string;
+      };
+    };
+    responses: {
+      201: {
+        content: never;
+      };
+    };
+  };
+  DownloadsController_addMagnet: {
+    requestBody: {
+      content: {
+        "application/json": {
+          libraryId?: string;
+          magnet?: string;
+          category?: string | null;
+        };
+      };
+    };
+    responses: {
+      201: {
+        content: never;
+      };
+    };
+  };
+  DownloadsController_addFromSearch: {
+    requestBody: {
+      content: {
+        "application/json": {
+          libraryId?: string;
+          indexerKey?: string;
+          id?: string | null;
+          link?: string | null;
+          category?: string | null;
+        };
+      };
+    };
+    responses: {
+      201: {
+        content: never;
+      };
+    };
+  };
+  DownloadsController_setDestination: {
+    parameters: {
+      path: {
+        id: string;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          libraryId: string;
+        };
+      };
+    };
+    responses: {
+      201: {
+        content: never;
+      };
+    };
+  };
+  DownloadsController_list: {
+    responses: {
+      200: {
+        content: never;
+      };
+    };
+  };
+  DownloadsController_test: {
+    requestBody: {
+      content: {
+        "application/json": {
+          baseUrl?: string | null;
+          username?: string | null;
+          password?: string | null;
+          category?: string | null;
+        };
+      };
+    };
+    responses: {
+      201: {
+        content: never;
+      };
+    };
+  };
+  DownloadsController_pause: {
+    parameters: {
+      path: {
+        id: string;
+      };
+    };
+    responses: {
+      201: {
+        content: never;
+      };
+    };
+  };
+  DownloadsController_resume: {
+    parameters: {
+      path: {
+        id: string;
+      };
+    };
+    responses: {
+      201: {
+        content: never;
+      };
+    };
+  };
+  DownloadsController_remove: {
+    parameters: {
+      path: {
+        id: string;
+      };
+    };
+    responses: {
+      200: {
+        content: never;
+      };
+    };
+  };
+  ExportsController_status: {
+    responses: {
+      200: {
+        content: never;
+      };
+    };
+  };
+  ExportsController_emulationstation: {
+    responses: {
+      201: {
+        content: never;
+      };
+    };
+  };
+  ExportsController_playnite: {
+    responses: {
+      201: {
+        content: never;
+      };
+    };
+  };
+  ExportsController_steam: {
+    responses: {
+      201: {
+        content: never;
+      };
+    };
+  };
+  /** List platforms */
   PlatformController_findAll: {
     responses: {
       200: {
@@ -71,6 +473,7 @@ export interface operations {
       };
     };
   };
+  /** Create platform */
   PlatformController_create: {
     responses: {
       201: {
@@ -78,6 +481,7 @@ export interface operations {
       };
     };
   };
+  /** Get platform details */
   PlatformController_findOne: {
     parameters: {
       path: {
@@ -90,6 +494,7 @@ export interface operations {
       };
     };
   };
+  /** Delete platform */
   PlatformController_remove: {
     parameters: {
       path: {
@@ -102,6 +507,7 @@ export interface operations {
       };
     };
   };
+  /** Update platform */
   PlatformController_update: {
     parameters: {
       path: {
@@ -110,6 +516,280 @@ export interface operations {
     };
     responses: {
       200: {
+        content: never;
+      };
+    };
+  };
+  /** Upload DAT file */
+  PlatformController_uploadDat: {
+    parameters: {
+      path: {
+        id: string;
+      };
+    };
+    responses: {
+      201: {
+        content: never;
+      };
+    };
+  };
+  /** Activate DAT file */
+  PlatformController_activate: {
+    parameters: {
+      path: {
+        id: string;
+        datFileId: string;
+      };
+    };
+    responses: {
+      201: {
+        content: never;
+      };
+    };
+  };
+  /** Recheck unmatched artifacts against active DAT */
+  PlatformController_recheck: {
+    parameters: {
+      path: {
+        id: string;
+      };
+    };
+    responses: {
+      201: {
+        content: never;
+      };
+    };
+  };
+  /** Deactivate DAT file */
+  PlatformController_deactivate: {
+    parameters: {
+      path: {
+        id: string;
+        datFileId: string;
+      };
+    };
+    responses: {
+      201: {
+        content: never;
+      };
+    };
+  };
+  GameController_findAll: {
+    parameters: {
+      query: {
+        platform: string;
+        regions: string;
+        yearStart: string;
+        yearEnd: string;
+        q: string;
+      };
+    };
+    responses: {
+      200: {
+        content: never;
+      };
+    };
+  };
+  GameController_duplicates: {
+    responses: {
+      200: {
+        content: never;
+      };
+    };
+  };
+  GameController_applyDuplicates: {
+    responses: {
+      201: {
+        content: never;
+      };
+    };
+  };
+  SettingsController_getOrganize: {
+    responses: {
+      200: {
+        content: never;
+      };
+    };
+  };
+  SettingsController_setOrganize: {
+    responses: {
+      200: {
+        content: never;
+      };
+    };
+  };
+  SettingsController_getProviders: {
+    responses: {
+      200: {
+        content: never;
+      };
+    };
+  };
+  SettingsController_setProviders: {
+    responses: {
+      200: {
+        content: never;
+      };
+    };
+  };
+  SettingsController_getQbit: {
+    responses: {
+      200: {
+        content: never;
+      };
+    };
+  };
+  SettingsController_setQbit: {
+    responses: {
+      200: {
+        content: never;
+      };
+    };
+  };
+  ProvidersController_test: {
+    responses: {
+      201: {
+        content: never;
+      };
+    };
+  };
+  MetricsController_summary: {
+    responses: {
+      200: {
+        content: never;
+      };
+    };
+  };
+  MetricsController_timeseries: {
+    responses: {
+      200: {
+        content: never;
+      };
+    };
+  };
+  SupportController_getLogs: {
+    parameters: {
+      query: {
+        level: string;
+        module: string;
+      };
+    };
+    responses: {
+      200: {
+        content: never;
+      };
+    };
+  };
+  SupportController_streamLogs: {
+    parameters: {
+      query: {
+        level: string;
+        module: string;
+      };
+    };
+    responses: {
+      200: {
+        content: never;
+      };
+    };
+  };
+  SupportController_bundle: {
+    responses: {
+      201: {
+        content: never;
+      };
+    };
+  };
+  SearchController_search: {
+    parameters: {
+      query: {
+        title: string;
+        year: string;
+        regionPref: string;
+        limit: string;
+      };
+    };
+    responses: {
+      200: {
+        content: never;
+      };
+    };
+  };
+  OrganizeController_preview: {
+    responses: {
+      201: {
+        content: never;
+      };
+    };
+  };
+  OrganizeController_organizeLibrary: {
+    parameters: {
+      path: {
+        id: string;
+      };
+    };
+    responses: {
+      201: {
+        content: never;
+      };
+    };
+  };
+  IndexersController_list: {
+    responses: {
+      200: {
+        content: never;
+      };
+    };
+  };
+  IndexersController_create: {
+    requestBody: {
+      content: {
+        "application/json": {
+          key?: string;
+          kind?: string;
+          name?: string;
+          config?: Record<string, never>;
+        };
+      };
+    };
+    responses: {
+      201: {
+        content: never;
+      };
+    };
+  };
+  IndexersController_remove: {
+    parameters: {
+      path: {
+        key: string;
+      };
+    };
+    responses: {
+      200: {
+        content: never;
+      };
+    };
+  };
+  IndexersController_update: {
+    parameters: {
+      path: {
+        key: string;
+      };
+    };
+    responses: {
+      200: {
+        content: never;
+      };
+    };
+  };
+  IndexersController_test: {
+    parameters: {
+      path: {
+        key: string;
+      };
+    };
+    responses: {
+      201: {
         content: never;
       };
     };

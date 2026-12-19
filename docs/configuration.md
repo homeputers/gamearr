@@ -1,21 +1,23 @@
-# Configuration
+# Compose configuration
 
-The project uses a handful of environment variables for core services. Copy `.env.example` to `.env` and provide values for the following keys:
+Use the root Compose file and [installation guide](installing.md).
 
-| Variable | Description |
+| Variable | Purpose |
 | --- | --- |
-| `POSTGRES_PASSWORD` | Password for the local Postgres instance. |
-| `DB_URL` | Connection string used by the API. |
-| `DATABASE_URL` | Alias of `DB_URL` for Prisma and other database clients. |
-| `REDIS_URL` | Redis instance used for queues and caching. |
-| `LIB_ROOT` | Path where processed games are stored. |
-| `DOWNLOADS_ROOT` | Directory for temporary downloads and settings file. |
-| `DATA_ROOT` | Persistent data directory for services. |
-| `MAX_DAT_UPLOAD_MB` | Maximum allowed DAT upload size in megabytes (default: 512). |
-| `DAT_PRUNE_KEEP` | Number of inactive DATs to retain per platform (default: 2). |
-| `AUTH_TOKEN` | When set, required as a Bearer token for mutating API routes and downloads. |
-| `FRONTEND_URL` | Origin allowed for browser requests (default: http://localhost:5173). |
+| `GAMEARR_VERSION` | Published image version. The local build uses `dev`. |
+| `POSTGRES_PASSWORD` | Shared password for Postgres and the internal connection URL. Use a hex value on new installations. |
+| `AUTH_TOKEN` | Internal bearer credential shared by Caddy and the API. |
+| `ADMIN_PASSWORD_HASH` | Bcrypt hash for the browser's `admin` account. |
+| `SETTINGS_KEY` | Key needed to read the existing settings. Preserve it when upgrading or restoring. |
+| `LIB_ROOT` | Host library directory, mounted at `/library`. The worker has write access. |
+| `DOWNLOADS_ROOT` | Host directory containing qBittorrent payloads, mounted read-only at `/downloads` in the worker. |
+| `QBIT_REMOTE_ROOT` | Absolute path reported by qBittorrent for the same payload directory. |
+| `DATA_ROOT` | Host directory for settings, DAT files, and activity history, mounted at `/data`. |
+| `WEB_BIND` | Host bind address. Defaults to loopback. |
+| `WEB_PORT` | Host port. Defaults to 5173. |
+| `MAX_DAT_UPLOAD_MB` | Maximum DAT upload size. Defaults to 512. |
+| `DAT_PRUNE_KEEP` | Number of inactive DAT snapshots to keep per platform. Defaults to 2. |
 
-Provider API keys and download client credentials are configured via the Settings page and stored in the settings file.
+Configure provider keys, indexers, and the qBittorrent Web UI under Settings. Credential fields indicate whether a value is configured. Leave password fields empty to retain the saved credentials.
 
-No-Intro DAT URLs are configured per platform in the database rather than via environment variables.
+Local development uses the database and Redis URLs in `.env`. The Compose deployment provides those URLs internally.

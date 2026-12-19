@@ -6,6 +6,9 @@ import { toast } from 'sonner';
 
 interface ProviderSettings {
   providers: {
+    rawgKeyConfigured?: boolean;
+    igdbClientSecretConfigured?: boolean;
+    tgdbApiKeyConfigured?: boolean;
     rawgKey?: string;
     igdbClientId?: string;
     igdbClientSecret?: string;
@@ -19,6 +22,7 @@ interface ProviderSettings {
 }
 
 interface DownloadClient {
+  passwordConfigured?: boolean;
   baseUrl?: string;
   username?: string;
   password?: string;
@@ -131,7 +135,7 @@ export function SettingsProviders() {
       <section className="space-y-4">
         <h2 className="text-lg font-medium">Providers</h2>
         <div className="space-y-2">
-          <label className="block">RAWG API Key</label>
+          <label className="block">RAWG API Key {data?.providers.rawgKeyConfigured && '(configured)'}</label>
           <div className="flex gap-2">
             <Input type="password" value={rawgKey} onChange={(e) => setRawgKey(e.target.value)} />
             <Button onClick={() => testProvider('rawg', { apiKey: rawgKey })}>Validate</Button>
@@ -177,7 +181,7 @@ export function SettingsProviders() {
           />
           <Input
             type="password"
-            placeholder="Password"
+            placeholder={qbData?.passwordConfigured ? "Password configured" : "Password"}
             value={qb.password || ''}
             onChange={(e) => setQb({ ...qb, password: e.target.value })}
           />

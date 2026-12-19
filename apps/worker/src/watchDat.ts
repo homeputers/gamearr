@@ -1,5 +1,5 @@
 import { Queue } from 'bullmq';
-import { prisma } from '@gamearr/storage/src/client';
+import { prisma } from '@gamearr/storage';
 import { config, logger } from '@gamearr/shared';
 
 async function waitForPrismaPlatform(timeoutMs = 30000, intervalMs = 500) {

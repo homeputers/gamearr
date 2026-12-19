@@ -4,7 +4,7 @@ import {
   NotFoundException,
   BadRequestException,
 } from '@nestjs/common';
-import { PrismaClientKnownRequestError } from '@prisma/client/runtime/library';
+import { PrismaClientKnownRequestError } from '@prisma/client/runtime/library.js';
 import { Queue } from 'bullmq';
 import { promises as fs, createReadStream } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -13,7 +13,7 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { config } from '@gamearr/shared';
 import { PrismaService } from '../prisma/prisma.service.js';
-import type { CreatePlatformDto, UpdatePlatformDto } from './dto';
+import type { CreatePlatformDto, UpdatePlatformDto } from './dto.js';
 
 @Injectable()
 export class PlatformService {
@@ -189,7 +189,8 @@ export class PlatformService {
     await fs.mkdir(dir, { recursive: true });
     const filename = `${sha256}.${ext}`;
     const dest = join(dir, filename);
-    await fs.rename(file.path, dest);
+    await fs.copyFile(file.path, dest);
+    await fs.unlink(file.path);
 
     const datFile = await this.prisma.datFile.create({
       data: {

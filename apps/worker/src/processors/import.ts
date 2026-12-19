@@ -1,78 +1,30 @@
-import type { Job } from 'bullmq';
-import { promises as fs } from 'node:fs';
-import path from 'node:path';
-import { exec } from 'node:child_process';
+import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { randomUUID } from 'node:crypto';
-import { logger, config, addActivity } from '@gamearr/shared';
-import { hashFile } from '@gamearr/domain';
+import { realpath } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import type { Job } from 'bullmq';
+import { prisma } from '@gamearr/storage';
+import { scanProcessor } from './scan.js';
 
-interface ImportJob {
-  path: string;
+const run = promisify(execFile);
+const importer = fileURLToPath(new URL('../../../../infra/release/import-set.py', import.meta.url));
+
+export async function importProcessor(job: Job<{ downloadId: string; source: string; name: string }>) {
+  const { downloadId, source, name } = job.data;
+  if (!downloadId) throw new Error('Legacy import has no tracked download. Select a destination in Downloads.');
+  const download = await prisma.download.findUniqueOrThrow({ where: { id: downloadId }, include: { library: true } });
+  if (download.state === 'imported') return;
+  if (!download.library) throw new Error('Select a destination library');
+  const remote = process.env.QBIT_REMOTE_ROOT || '/downloads';
+  const rel = path.relative(remote, source);
+  if (!rel || rel === '..' || rel.startsWith('../') || !path.isAbsolute(source)) throw new Error('Download is outside the configured client root');
+  const root = await realpath(process.env.QBIT_LOCAL_ROOT || '/downloads');
+  const file = await realpath(path.join(root, rel));
+  const library = await realpath(download.library.path);
+  const libRoot = await realpath(process.env.LIB_ROOT || '/library');
+  if (!file.startsWith(root + path.sep) || (library !== libRoot && !library.startsWith(libRoot + path.sep))) throw new Error('Invalid storage mapping');
+  await run('python3', [importer, file, library, name, downloadId]);
+  await scanProcessor({ data: { libraryId: download.library.id } });
+  await prisma.download.update({ where: { id: downloadId }, data: { state: 'imported' } });
 }
-
-const execAsync = promisify(exec);
-
-async function processFile(fullPath: string, stagingDir: string, destRoot: string) {
-  const name = path.basename(fullPath);
-  let working = fullPath;
-  let tempDir: string | undefined;
-  const ext = path.extname(name).toLowerCase();
-
-  if (ext === '.zip') {
-    tempDir = path.join(stagingDir, path.parse(name).name);
-    await fs.mkdir(tempDir, { recursive: true });
-    await execAsync(`unzip -o ${JSON.stringify(fullPath)} -d ${JSON.stringify(tempDir)}`);
-    const items = await fs.readdir(tempDir);
-    if (items.length === 0) throw new Error('archive empty');
-    working = path.join(tempDir, items[0]);
-  } else if (ext === '.7z') {
-    throw new Error('7z archives not supported');
-  }
-
-  const { sha1 } = await hashFile(working);
-  await fs.mkdir(destRoot, { recursive: true });
-  const dest = path.join(destRoot, path.basename(working));
-  await fs.rename(working, dest);
-
-  await addActivity({
-    id: randomUUID(),
-    type: 'import',
-    timestamp: new Date().toISOString(),
-    message: `Imported ${name}`,
-    details: { file: dest, source: fullPath, hashes: { sha1 }, target: dest },
-  });
-
-  if (tempDir) await fs.rm(tempDir, { recursive: true, force: true });
-  await fs.rm(fullPath, { force: true });
-}
-
-export async function importProcessor(job: Job<ImportJob>) {
-  logger.info({ payload: job.data }, 'import job');
-  const root = config.paths.downloadsRoot;
-  if (!root) {
-    logger.warn('DOWNLOADS_ROOT is not set');
-    return;
-  }
-  const stagingDir = path.join(root, 'staging');
-  const destRoot = config.paths.libRoot || path.join(root, 'library');
-  await fs.mkdir(stagingDir, { recursive: true });
-  await fs.mkdir(destRoot, { recursive: true });
-
-  try {
-    await processFile(job.data.path, stagingDir, destRoot);
-  } catch (err: any) {
-    const id = randomUUID();
-    await addActivity({
-      id,
-      type: 'error',
-      timestamp: new Date().toISOString(),
-      message: err.message,
-      details: { file: job.data.path },
-      retry: { path: `/imports/activity/${id}/retry`, method: 'POST' },
-    });
-    logger.error({ err, file: job.data.path }, 'failed to import');
-  }
-}
-
-export default importProcessor;

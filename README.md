@@ -24,24 +24,11 @@ service for any providers you access through this software.
 - `packages/storage` – Prisma client and migrations
 - `packages/shared` – zod schemas, logger, and config utilities
 
-## Infrastructure
+## Self-hosted installation
 
-> Requires [Docker Compose](https://docs.docker.com/compose/install/) to be installed.
-
-Copy `.env.example` to `.env` and set the `POSTGRES_PASSWORD` value. Then start the supporting services:
-
-```bash
-docker compose -f infra/docker-compose.yml up -d
-```
-
-Data is persisted to the `data/` directory.
-
-## Development
-
-```bash
-pnpm -w install
-pnpm -w dev
-```
+Follow the [Compose installation and upgrade guide](docs/installing.md) to run
+Gamearr with an existing qBittorrent client. For source development, use the
+[local setup](docs/local-dev.md).
 
 ## Build
 

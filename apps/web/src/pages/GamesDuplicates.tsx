@@ -23,7 +23,7 @@ export function GamesDuplicates() {
   });
   const [overrides, setOverrides] = useState<Record<string, string | undefined>>({});
 
-  const mutation = useApiMutation<{ changes: { artifactId: string; preferred: boolean }[] }, { dryRun: boolean; overrides: Record<string, string> }>(
+  const mutation = useApiMutation<{ changes: { artifactId: string; preferred: boolean }[] }, { dryRun: boolean; overrides: Record<string, string | undefined> }>(
     ({ dryRun, overrides }) => ({
       path: '/games/duplicates/apply',
       init: {

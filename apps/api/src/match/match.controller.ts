@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Param, Post, Query, Inject } from '@nestjs/common';
-import { MatchService } from './match.service';
+import { MatchService } from './match.service.js';
 
 @Controller('artifacts')
 export class MatchController {

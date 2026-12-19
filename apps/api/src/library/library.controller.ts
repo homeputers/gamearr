@@ -1,5 +1,6 @@
-import { Body, Controller, Get, Param, Post, Inject, Put, Delete } from '@nestjs/common';
-import { LibraryService } from './library.service';
+import { Body, Controller, Get, Param, Post, HttpCode, Inject, Put, Delete } from '@nestjs/common';
+import { ApiAcceptedResponse } from '@nestjs/swagger';
+import { LibraryService } from './library.service.js';
 
 @Controller('libraries')
 export class LibraryController {
@@ -33,6 +34,10 @@ export class LibraryController {
   }
 
   @Post(':id/scan')
+  @HttpCode(202)
+  @ApiAcceptedResponse({ schema: { type: 'object', required: ['status', 'jobId'], properties: {
+    status: { type: 'string', enum: ['queued'] }, jobId: { type: 'string' },
+  } } })
   scan(@Param('id') id: string) {
     return this.service.scan(id);
   }

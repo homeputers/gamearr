@@ -4,7 +4,7 @@ import path from 'node:path';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { XMLParser } from 'fast-xml-parser';
-import prisma from '@gamearr/storage/src/client';
+import { prisma } from '@gamearr/storage';
 import { logger } from '@gamearr/shared';
 
 const execFileAsync = promisify(execFile);
@@ -92,7 +92,7 @@ export function parseDat(
     }
   }
 
-  return { entries, version: header.version, source };
+  return { entries, version: header.version == null ? undefined : String(header.version), source };
 }
 
 export async function datImportProcessor(job: Job<DatImportJob>) {

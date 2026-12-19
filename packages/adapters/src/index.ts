@@ -1,8 +1,8 @@
-import * as rawgModule from './providers/rawg';
-import * as igdbModule from './providers/igdb';
-export { QbitClient } from './downloads/qbittorrent';
-import * as emulationstationModule from './exporters/emulationstation';
-import * as nointroDatModule from './dat/nointro';
+import * as rawgModule from './providers/rawg.js';
+import * as igdbModule from './providers/igdb.js';
+export { QbitClient } from './downloads/qbittorrent.js';
+import * as emulationstationModule from './exporters/emulationstation.js';
+import * as nointroDatModule from './dat/nointro.js';
 import { createTorznabIndexer } from './indexers/torznab.js';
 import { createRssMagnetIndexer } from './indexers/rssMagnet.js';
 

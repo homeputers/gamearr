@@ -12,5 +12,6 @@
   },
   "devDependencies": {
     "@types/node": "^20.0.0"
-  }
+  },
+  "types": "dist/index.d.ts"
 }

@@ -20,7 +20,7 @@ export function SettingsIndexers() {
     path: '/indexers',
   });
 
-  const createMutation = useApiMutation<IndexerConfig, IndexerConfig>(
+  const createMutation = useApiMutation<IndexerConfig, Omit<IndexerConfig, "isEnabled">>(
     (body) => ({
       path: '/indexers',
       init: { method: 'POST', body: JSON.stringify(body) },
@@ -198,10 +198,10 @@ function IndexerModal({
   const [name, setName] = useState(initial?.name || '');
   const [baseUrl, setBaseUrl] = useState(initial?.config?.baseUrl || '');
   const [apiKey, setApiKey] = useState(initial?.config?.apiKey || '');
-  const [categories, setCategories] = useState(
+  const [categories, setCategories] = useState<string>(
     initial?.config?.categories ? initial.config.categories.join(',') : '',
   );
-  const [indexerIds, setIndexerIds] = useState(
+  const [indexerIds, setIndexerIds] = useState<string>(
     initial?.config?.indexerIds ? initial.config.indexerIds.join(',') : '',
   );
   const [url, setUrl] = useState(initial?.config?.url || '');

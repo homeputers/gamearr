@@ -6,6 +6,7 @@ export interface QbitConfig {
 }
 
 export interface TorrentInfo {
+  tags?: string;
   hash: string;
   name: string;
   state: string;
@@ -39,7 +40,7 @@ export class QbitClient {
     });
     const res = await fetch(url.toString(), {
       method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded', Referer: this.baseURL },
       body,
     });
     const text = await res.text().catch(() => '');
@@ -77,22 +78,33 @@ export class QbitClient {
     return res;
   }
 
-  async addMagnet(magnet: string, opts: { category?: string } = {}): Promise<number> {
+  async addMagnet(magnet: string, opts: { category?: string; tag?: string } = {}): Promise<number> {
+    const category = opts.category || this.category;
+    const categories = await this.qbFetch('/torrents/categories');
+    if (!categories.ok) throw new Error('Could not read qBittorrent categories');
+    if (!Object.prototype.hasOwnProperty.call(await categories.json(), category)) {
+      const created = await this.qbFetch('/torrents/createCategory', {
+        method: 'POST', body: new URLSearchParams({ category }),
+      });
+      if (!created.ok && created.status !== 409) throw new Error('Could not create qBittorrent category');
+    }
     const body = new URLSearchParams({
       urls: magnet,
-      category: opts.category || this.category,
+      tags: opts.tag ?? "",
+      category,
     });
     const res = await this.qbFetch('/torrents/add', { method: 'POST', body });
     if (!res.ok) {
       const text = await res.text().catch(() => '');
       throw new Error(`qbittorrent add failed: ${res.status} ${text}`);
     }
+    if ((await res.text()).trim() === "Fails.") throw new Error("qBittorrent rejected the download");
     return res.status;
   }
 
   async listTorrents(opts: { category?: string } = {}): Promise<TorrentInfo[]> {
-    const category = opts.category || this.category;
-    const res = await this.qbFetch(`/torrents/info?category=${encodeURIComponent(category)}`);
+    const query = opts.category ? `?category=${encodeURIComponent(opts.category)}` : '';
+    const res = await this.qbFetch('/torrents/info' + query);
     if (!res.ok) {
       const text = await res.text().catch(() => '');
       throw new Error(`qbittorrent list failed: ${res.status} ${text}`);
@@ -112,7 +124,8 @@ export class QbitClient {
 
   async pauseTorrent(hash: string): Promise<number> {
     const body = new URLSearchParams({ hashes: hash });
-    const res = await this.qbFetch('/torrents/pause', { method: 'POST', body });
+    let res = await this.qbFetch('/torrents/stop', { method: 'POST', body });
+    if (res.status === 404) res = await this.qbFetch('/torrents/pause', { method: 'POST', body });
     if (!res.ok) {
       const text = await res.text().catch(() => '');
       throw new Error(`qbittorrent pause failed: ${res.status} ${text}`);
@@ -122,7 +135,8 @@ export class QbitClient {
 
   async resumeTorrent(hash: string): Promise<number> {
     const body = new URLSearchParams({ hashes: hash });
-    const res = await this.qbFetch('/torrents/resume', { method: 'POST', body });
+    let res = await this.qbFetch('/torrents/start', { method: 'POST', body });
+    if (res.status === 404) res = await this.qbFetch('/torrents/resume', { method: 'POST', body });
     if (!res.ok) {
       const text = await res.text().catch(() => '');
       throw new Error(`qbittorrent resume failed: ${res.status} ${text}`);

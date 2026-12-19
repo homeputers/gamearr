@@ -6,6 +6,8 @@ import { toast } from 'sonner';
 import { useCommand } from '../components/command-palette';
 
 interface Game {
+  available: boolean;
+  matchSource: string;
   id: string;
   title: string;
   platform: string;
@@ -290,6 +292,7 @@ export function Games() {
               )}
               <div className="p-2 space-y-1">
                 <div className="font-medium leading-tight">{g.title}</div>
+                <small>{!g.available ? "Missing" : g.matchSource === "filename" ? "Unverified" : g.matchSource}</small>
                 <div className="text-xs text-gray-500">
                   {[g.platform, g.year].filter(Boolean).join(' • ')}
                 </div>

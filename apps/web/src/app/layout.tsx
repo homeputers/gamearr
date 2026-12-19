@@ -10,7 +10,6 @@ import { Activity } from '../pages/Activity';
 import { Downloads } from '../pages/Downloads';
 import { Search as SearchPage } from '../pages/Search';
 import { Settings } from '../pages/Settings';
-import { SettingsOrganize } from '../pages/SettingsOrganize';
 import { SettingsExporters } from '../pages/SettingsExporters';
 import { SettingsProviders } from '../pages/SettingsProviders';
 import { SettingsPlatforms } from '../pages/SettingsPlatforms';
@@ -177,7 +176,6 @@ export function Layout() {
           <Route path="/search" element={<SearchPage />} />
           <Route path="/downloads" element={<Downloads />} />
           <Route path="/settings" element={<Settings />} />
-            <Route path="/settings/organize" element={<SettingsOrganize />} />
             <Route path="/settings/exporters" element={<SettingsExporters />} />
             <Route path="/settings/providers" element={<SettingsProviders />} />
             <Route path="/settings/indexers" element={<SettingsIndexers />} />

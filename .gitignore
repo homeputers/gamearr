@@ -6,3 +6,4 @@ dist
 ._*
 v8-compile-cache*
 logs
+__pycache__/

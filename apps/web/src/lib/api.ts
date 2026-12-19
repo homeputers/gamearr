@@ -1,6 +1,6 @@
 import { getToken } from './token';
 
-const API_BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:3000';
+const API_BASE = import.meta.env.VITE_API_URL ?? (import.meta.env.PROD ? '/api' : 'http://localhost:3000');
 
 export class ApiError extends Error {
   status: number;
@@ -45,22 +45,22 @@ export function useApiQuery<TData>(
   return useQuery<TData, ApiError>({
     queryKey,
     queryFn: () => apiFetch<TData>(path, init),
-    throwOnError: true,
+    throwOnError: false,
     retry: false,
     ...rest,
   });
 }
 
-export function useApiMutation<TData, TVariables = void>(
+export function useApiMutation<TData, TVariables = void, TContext = unknown>(
   buildRequest: (vars: TVariables) => { path: string; init?: RequestInit },
-  options?: Omit<UseMutationOptions<TData, ApiError, TVariables>, 'mutationFn'>,
+  options?: Omit<UseMutationOptions<TData, ApiError, TVariables, TContext>, 'mutationFn'>,
 ) {
-  return useMutation<TData, ApiError, TVariables>({
+  return useMutation<TData, ApiError, TVariables, TContext>({
     mutationFn: (vars) => {
       const { path, init } = buildRequest(vars);
       return apiFetch<TData>(path, init);
     },
-    throwOnError: true,
+    throwOnError: false,
     ...options,
   });
 }

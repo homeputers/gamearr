@@ -1,9 +1,9 @@
 import { readSettings } from '@gamearr/shared';
 
-const BASE_URL = 'https://api.rawg.io/api';
+const BASE_URL = 'https://api.rawg.io/api/';
 
 async function rawgFetch(path: string, params: Record<string, string | number | undefined> = {}, attempt = 0): Promise<any> {
-  const url = new URL(path, BASE_URL);
+  const url = new URL(path.replace(/^\//, ''), BASE_URL);
   for (const [key, value] of Object.entries(params)) {
     if (value !== undefined) {
       url.searchParams.set(key, String(value));

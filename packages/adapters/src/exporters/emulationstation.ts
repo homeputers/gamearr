@@ -2,7 +2,7 @@ import fs from 'node:fs/promises';
 import { createWriteStream } from 'node:fs';
 import path from 'node:path';
 import { pipeline } from 'node:stream/promises';
-import { getGame as rawgGetGame } from '../providers/rawg';
+import { getGame as rawgGetGame } from '../providers/rawg.js';
 
 function slugify(str: string) {
   return str

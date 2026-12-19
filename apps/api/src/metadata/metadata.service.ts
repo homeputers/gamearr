@@ -9,7 +9,7 @@ export class MetadataService {
   ];
 
   async search(title: string, platform: string, year?: number) {
-    const results = await Promise.all(
+    const results = await Promise.allSettled(
       this.providers.map(async (p) => {
         const items = await p.api.searchGame({ title, platform, year });
         return items.map((item, idx) => ({
@@ -21,7 +21,7 @@ export class MetadataService {
     );
 
     const merged: Record<string, any> = {};
-    for (const item of results.flat()) {
+    for (const item of results.flatMap(result => result.status === 'fulfilled' ? result.value : [])) {
       const key = `${item.title.toLowerCase()}-${item.year ?? ''}`;
       const existing = merged[key];
       if (existing) {

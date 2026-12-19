@@ -44,7 +44,7 @@ export class SearchService {
       limit,
     };
 
-    const cacheKey = `search:${q.title}:${q.platform ?? ''}:${q.year ?? ''}`;
+    const cacheKey = 'search:' + JSON.stringify(query);
     if (this.redisClient) {
       const client = await this.redisClient;
       const cached = await client.get(cacheKey);

@@ -3,18 +3,20 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "main": "src/index.ts",
+  "main": "dist/index.js",
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "dev": "echo dev adapters",
     "lint": "echo lint adapters",
-    "test": "tsc -p tsconfig.json && node --test dist"
+    "test": "tsc -p tsconfig.json && NODE_ENV=test DATA_ROOT=. node --test dist/indexers/*.test.js"
   },
   "dependencies": {
-    "fast-xml-parser": "^5.2.5",
-    "@gamearr/domain": "workspace:*"
+    "fast-xml-parser": "^5.12.1",
+    "@gamearr/domain": "workspace:*",
+    "@gamearr/shared": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^20.0.0"
-  }
+  },
+  "types": "dist/index.d.ts"
 }

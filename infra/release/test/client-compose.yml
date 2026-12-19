@@ -1,0 +1,7 @@
+services:
+  fixture:
+    image: acwilan/gamearr-worker:${GAMEARR_VERSION:-dev}
+    entrypoint: [python3, /fixture.py]
+    volumes:
+      - "${DOWNLOADS_ROOT}:/downloads"
+      - "./infra/release/test/client-fixture.py:/fixture.py:ro"
