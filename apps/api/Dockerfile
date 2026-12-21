@@ -8,6 +8,7 @@ COPY apps apps
 COPY packages packages
 RUN --mount=type=cache,id=gamearr-pnpm,target=/pnpm-store pnpm install --store-dir=/pnpm-store --frozen-lockfile && pnpm exec turbo build --filter=@gamearr/api
 FROM base AS runtime
+LABEL org.opencontainers.image.source="https://github.com/homeputers/gamearr"
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
 COPY --from=build /app/apps/api/package.json apps/api/
 COPY --from=build /app/packages/storage/package.json packages/storage/
