@@ -118,7 +118,14 @@ def main():
                 command('restart', 'worker')
                 retry = next(r['retry']['path'] for r in failed if r['id'] == 'import-' + download['id'])
                 assert request(retry, {})['jobId'] == download['id']
-                wait('/downloads', lambda rows: any(r['id'] == download['id'] and r['state'] == 'imported' for r in rows))
+                def imported(rows):
+                    if any(r['id'] == download['id'] and r['state'] == 'imported' for r in rows):
+                        return True
+                    activity = next((r for r in request('/imports/activity') if r['id'] == 'import-' + download['id']), None)
+                    if activity and activity['status'] == 'failed':
+                        raise RuntimeError('Retried import failed: ' + str(activity['message']))
+                    return False
+                wait('/downloads', imported)
                 for track, value in [('track 01.bin', b'A'), ('track 02.bin', b'B')]:
                     assert (discs / 'Synthetic.zip' / 'disc' / track).read_bytes() == value * 65536
                 assert (root / 'downloads' / 'Synthetic.zip').is_file()

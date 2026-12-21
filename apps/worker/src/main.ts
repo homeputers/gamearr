@@ -42,7 +42,10 @@ new Worker(
 logger.info({ queues: [scanQueue.name, hashQueue.name, importQueue.name, datQueue.name] }, 'worker started');
 startDatPrune(datQueue);
 
-new Worker(importQueue.name, importProcessor, connection);
+const importWorker = new Worker(importQueue.name, importProcessor, connection);
+importWorker.on('failed', (job, err) => {
+  logger.error({ jobId: job?.id, err }, 'Import job failed');
+});
 startWatchQbittorrent(importQueue);
 
 async function heartbeat() {
