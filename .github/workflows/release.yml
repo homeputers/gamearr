@@ -74,6 +74,7 @@ jobs:
     needs: verify-images
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         app: [api, worker, web]
     steps:
@@ -96,9 +97,10 @@ jobs:
           images: |
             ghcr.io/${{ github.repository }}-${{ matrix.app }}
             docker.io/${{ secrets.DOCKERHUB_USERNAME }}/gamearr-${{ matrix.app }}
+          flavor: |
+            latest=false
           tags: |
             type=semver,pattern={{version}}
-            type=raw,value=latest
       - id: build
         env:
           APP: ${{ matrix.app }}
