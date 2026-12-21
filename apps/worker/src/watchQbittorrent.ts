@@ -16,7 +16,11 @@ export function startWatchQbittorrent(queue: Queue, interval = 10000) {
         const tags = torrent.tags?.split(',').map(tag => tag.trim()) ?? [];
         const download = pending.find(d => tags.includes(d.id)) ?? pending.find(d => d.torrentHash === torrent.hash);
         if (!download || torrent.progress < 1 || !torrent.content_path) continue;
-        await prisma.download.update({ where: { id: download.id }, data: { state: 'completed', torrentHash: torrent.hash, doneAt: download.doneAt ?? new Date() } });
+        const updated = await prisma.download.updateMany({
+          where: { id: download.id, state: { not: 'imported' } },
+          data: { state: 'completed', torrentHash: torrent.hash, doneAt: download.doneAt ?? new Date() },
+        });
+        if (!updated.count) continue;
         await queue.add('import', { downloadId: download.id, name: torrent.name, source: torrent.content_path }, { jobId: download.id });
       }
     } catch (err) {
