@@ -117,7 +117,7 @@ jobs:
           image: ghcr.io/${{ github.repository }}-${{ matrix.app }}:${{ steps.meta.outputs.version }}
           output-file: sbom-${{ matrix.app }}.spdx.json
       - name: Trivy scan
-        uses: aquasecurity/trivy-action@0.33.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: ghcr.io/${{ github.repository }}-${{ matrix.app }}:${{ steps.meta.outputs.version }}
       - uses: sigstore/cosign-installer@v3
