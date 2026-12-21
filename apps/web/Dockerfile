@@ -7,5 +7,6 @@ COPY apps apps
 COPY packages packages
 RUN --mount=type=cache,id=gamearr-pnpm,target=/pnpm-store pnpm install --store-dir=/pnpm-store --frozen-lockfile && pnpm exec turbo build --filter=@gamearr/web
 FROM caddy:2-alpine
+LABEL org.opencontainers.image.source="https://github.com/homeputers/gamearr"
 COPY infra/release/Caddyfile /etc/caddy/Caddyfile
 COPY --from=build /app/apps/web/dist /srv
