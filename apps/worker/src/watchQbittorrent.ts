@@ -10,7 +10,7 @@ export function startWatchQbittorrent(queue: Queue, interval = 10000) {
       const qb = downloads.qbittorrent;
       if (!qb.baseUrl || !qb.username || !qb.password) return;
       const client = new QbitClient({ baseURL: qb.baseUrl, username: qb.username, password: qb.password, category: qb.category });
-      const pending = await prisma.download.findMany({ where: { state: { not: 'imported' }, libraryId: { not: null } } });
+      const pending = await prisma.download.findMany({ where: { state: { notIn: ['imported', 'needs_review', 'submission_failed'] }, libraryId: { not: null } } });
       if (!pending.length) return;
       for (const torrent of await client.listTorrents()) {
         const tags = torrent.tags?.split(',').map(tag => tag.trim()) ?? [];

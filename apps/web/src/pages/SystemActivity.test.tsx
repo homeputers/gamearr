@@ -2,7 +2,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, test, vi } from 'vitest';
-import { Activity } from './Activity';
+import '../lib/i18n';
+import { SystemActivity } from './SystemActivity';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -28,7 +29,7 @@ test('retrying a failed import refreshes its status', async () => {
   vi.stubGlobal('fetch', fetch);
 
   const client = new QueryClient();
-  const { unmount } = render(<QueryClientProvider client={client}><Activity /></QueryClientProvider>);
+  const { unmount } = render(<QueryClientProvider client={client}><SystemActivity /></QueryClientProvider>);
   try {
     const row = await screen.findByRole('row', { name: /sample\.zip.*failed/ });
     expect(within(row).getByText('Destination already exists')).toBeInTheDocument();

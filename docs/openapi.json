@@ -347,6 +347,18 @@
                   "category": {
                     "type": "string",
                     "nullable": true
+                  },
+                  "gameId": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "platformId": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "title": {
+                    "type": "string",
+                    "nullable": true
                   }
                 }
               }
@@ -410,6 +422,51 @@
         "parameters": [],
         "responses": {
           "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "downloads"
+        ]
+      }
+    },
+    "/downloads/{id}/review": {
+      "post": {
+        "operationId": "DownloadsController_resolveReview",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "choice"
+                ],
+                "properties": {
+                  "choice": {
+                    "type": "string",
+                    "enum": [
+                      "selected",
+                      "detected"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
             "description": ""
           }
         },

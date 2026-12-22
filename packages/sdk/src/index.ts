@@ -55,6 +55,9 @@ export interface paths {
   "/downloads": {
     get: operations["DownloadsController_list"];
   };
+  "/downloads/{id}/review": {
+    post: operations["DownloadsController_resolveReview"];
+  };
   "/downloads/test": {
     post: operations["DownloadsController_test"];
   };
@@ -359,6 +362,9 @@ export interface operations {
           id?: string | null;
           link?: string | null;
           category?: string | null;
+          gameId?: string | null;
+          platformId?: string | null;
+          title?: string | null;
         };
       };
     };
@@ -390,6 +396,26 @@ export interface operations {
   DownloadsController_list: {
     responses: {
       200: {
+        content: never;
+      };
+    };
+  };
+  DownloadsController_resolveReview: {
+    parameters: {
+      path: {
+        id: string;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /** @enum {string} */
+          choice: "selected" | "detected";
+        };
+      };
+    };
+    responses: {
+      201: {
         content: never;
       };
     };

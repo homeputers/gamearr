@@ -2,11 +2,16 @@ import { Link, useParams } from 'react-router-dom';
 import { useApiQuery } from '../lib/api';
 import { GameEntry } from '../lib/game';
 import { useTranslation } from 'react-i18next';
+import { useState } from 'react';
+import { InteractiveSearch } from '../components/InteractiveSearch';
+import { Button } from '../components/ui/button';
 
 export function GameDetails() {
   const { t } = useTranslation('games');
   const { id } = useParams();
+  const [searchOpen, setSearchOpen] = useState(false);
   const game = useApiQuery<GameEntry>({ queryKey: ['game', id], path: `/games/${encodeURIComponent(id ?? '')}`, enabled: !!id });
+  const downloads = useApiQuery<{ id: string; name?: string; gameId?: string; platformId?: string; state: string }[]>({ queryKey: ['downloads'], path: '/downloads', refetchInterval: 3000 });
   if (game.isLoading) return <p>{t('loadingGame')}</p>;
   if (game.error || !game.data) return <p>{t('gameNotFound')}</p>;
   const entry = game.data;
@@ -15,6 +20,9 @@ export function GameDetails() {
     <div className="flex gap-5">{entry.coverUrl && <img src={entry.coverUrl} alt="" className="w-32 rounded object-cover" />}
       <div><h1 className="text-2xl font-semibold">{entry.title}</h1><p>{entry.platform}{entry.year ? ` · ${entry.year}` : ''}</p><p className="text-sm">{entry.available ? t('available') : t('noFiles')}</p></div>
     </div>
+    <Button onClick={() => setSearchOpen(true)}>{t('interactiveSearch', { ns: 'flow' })}</Button>
+    {searchOpen && <InteractiveSearch game={entry} onClose={() => setSearchOpen(false)} />}
+    {downloads.data?.filter(download => download.gameId === entry.gameId && download.platformId === entry.platformId && download.state !== 'imported').map(download => <p key={download.id} className="text-sm">Download: {download.name} · {download.state}</p>)}
     {entry.description && <p>{entry.description}</p>}
     <section><h2 className="text-lg font-medium">{t('releasesFiles')}</h2>
       {entry.releases.every((release) => release.artifacts.length === 0) && <p className="text-gray-500">{t('noFilesYet')}</p>}
