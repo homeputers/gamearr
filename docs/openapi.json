@@ -887,9 +887,9 @@
         ]
       }
     },
-    "/games/tgdb/search": {
+    "/games/metadata/search": {
       "get": {
-        "operationId": "GameController_searchTgdb",
+        "operationId": "GameController_searchMetadata",
         "parameters": [
           {
             "name": "platformId",

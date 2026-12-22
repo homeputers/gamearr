@@ -119,8 +119,8 @@ export interface paths {
   "/games/duplicates/apply": {
     post: operations["GameController_applyDuplicates"];
   };
-  "/games/tgdb/search": {
-    get: operations["GameController_searchTgdb"];
+  "/games/metadata/search": {
+    get: operations["GameController_searchMetadata"];
   };
   "/games/possible-matches": {
     get: operations["GameController_possibleMatches"];
@@ -621,7 +621,7 @@ export interface operations {
       };
     };
   };
-  GameController_searchTgdb: {
+  GameController_searchMetadata: {
     parameters: {
       query: {
         platformId: string;
