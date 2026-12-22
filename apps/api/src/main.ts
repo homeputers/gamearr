@@ -49,6 +49,10 @@ async function bootstrap() {
     withCorrelationId(() => next(), (req as any).id),
   );
   await app.listen(3000);
+  logger.info('API listening on port 3000');
 }
 
-bootstrap();
+bootstrap().catch((error) => {
+  logger.error({ error }, 'API failed to start');
+  process.exit(1);
+});

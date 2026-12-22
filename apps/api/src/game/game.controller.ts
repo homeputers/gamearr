@@ -34,9 +34,9 @@ export class GameController {
     return this.service.applyOneGameOneRom(body.overrides ?? {}, body.dryRun ?? true);
   }
 
-  @Get('tgdb/search')
-  searchTgdb(@Query('platformId') platformId: string, @Query('q') q: string) {
-    return this.service.searchTgdb(platformId, q);
+  @Get('metadata/search')
+  searchMetadata(@Query('platformId') platformId: string, @Query('q') q: string) {
+    return this.service.searchMetadata(platformId, q);
   }
 
   @Get('possible-matches')
@@ -45,7 +45,7 @@ export class GameController {
   }
 
   @Post()
-  add(@Body() body: { platformId: string; tgdbId: string; title: string; year?: number; coverUrl?: string; description?: string; linkReleaseIds?: string[] }) {
+  add(@Body() body: { platformId: string; provider: 'tgdb' | 'rawg' | 'igdb'; providerId: string; title: string; year?: number; coverUrl?: string; description?: string; linkReleaseIds?: string[] }) {
     return this.service.add(body);
   }
 

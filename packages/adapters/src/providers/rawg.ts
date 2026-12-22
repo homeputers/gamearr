@@ -2,6 +2,20 @@ import { readSettings } from '@gamearr/shared';
 
 const BASE_URL = 'https://api.rawg.io/api/';
 
+const normalized = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, '');
+
+export async function resolvePlatform(names: string[]): Promise<string> {
+  const candidates = new Set(names.map(normalized));
+  for (let page = 1; page <= 10; page++) {
+    const data = await rawgFetch('/platforms', { page, page_size: 100 });
+    const match = (data.results ?? []).find((platform: any) =>
+      candidates.has(normalized(platform.name)) || candidates.has(normalized(platform.slug)));
+    if (match) return String(match.id);
+    if (!data.next) break;
+  }
+  throw new Error('This platform could not be matched to a RAWG platform. Add a matching platform alias in Settings.');
+}
+
 async function rawgFetch(path: string, params: Record<string, string | number | undefined> = {}, attempt = 0): Promise<any> {
   const url = new URL(path.replace(/^\//, ''), BASE_URL);
   for (const [key, value] of Object.entries(params)) {

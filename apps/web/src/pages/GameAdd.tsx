@@ -7,7 +7,8 @@ import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { useTranslation } from 'react-i18next';
 
-interface TgdbResult { id: string; title: string; year?: number; coverUrl?: string; description?: string }
+type MetadataProvider = 'tgdb' | 'rawg' | 'igdb';
+interface MetadataResult { provider: MetadataProvider; id: string; title: string; year?: number; coverUrl?: string; description?: string }
 
 export function GameAdd() {
   const { t } = useTranslation('games');
@@ -16,8 +17,9 @@ export function GameAdd() {
   const [platformId, setPlatformId] = useState('');
   const [name, setName] = useState('');
   const [searched, setSearched] = useState('');
-  const [results, setResults] = useState<TgdbResult[]>([]);
-  const [selected, setSelected] = useState<TgdbResult | null>(null);
+  const [results, setResults] = useState<MetadataResult[]>([]);
+  const [warnings, setWarnings] = useState<string[]>([]);
+  const [selected, setSelected] = useState<MetadataResult | null>(null);
   const [matches, setMatches] = useState<GameEntry[]>([]);
   const [linkId, setLinkId] = useState('');
   const [error, setError] = useState('');
@@ -31,16 +33,16 @@ export function GameAdd() {
   }, [selected]);
 
   async function search(event: React.FormEvent) {
-    event.preventDefault(); setError(''); setSelected(null); setBusy(true);
+    event.preventDefault(); setError(''); setWarnings([]); setSelected(null); setBusy(true);
     try {
-      const data = await apiFetch<TgdbResult[]>(`/games/tgdb/search?platformId=${encodeURIComponent(platformId)}&q=${encodeURIComponent(name)}`);
-      setResults(data); setSearched(name);
+      const data = await apiFetch<{ results: MetadataResult[]; warnings: string[] }>(`/games/metadata/search?platformId=${encodeURIComponent(platformId)}&q=${encodeURIComponent(name)}`);
+      setResults(data.results); setWarnings(data.warnings); setSearched(name);
     } catch (cause) { setError((cause as Error).message); setResults([]); }
     finally { setBusy(false); }
   }
-  async function choose(result: TgdbResult) {
+  async function choose(result: MetadataResult) {
     setSelected(result); setLinkId(''); setMatches([]); setError(''); setMatching(true);
-    try { setMatches((await apiFetch<GameEntry[]>(`/games/possible-matches?platformId=${encodeURIComponent(platformId)}&title=${encodeURIComponent(result.title)}`)).filter((entry) => !(entry.provider === 'tgdb' && entry.providerId === result.id))); }
+    try { setMatches((await apiFetch<GameEntry[]>(`/games/possible-matches?platformId=${encodeURIComponent(platformId)}&title=${encodeURIComponent(result.title)}`)).filter((entry) => !(entry.provider === result.provider && entry.providerId === result.id))); }
     catch (cause) { setError((cause as Error).message); }
     finally { setMatching(false); }
   }
@@ -50,7 +52,7 @@ export function GameAdd() {
     try {
       const matched = matches.find((entry) => entry.id === linkId);
       const game = await apiFetch<GameEntry>('/games', { method: 'POST', body: JSON.stringify({
-        platformId, tgdbId: selected.id, title: selected.title, year: selected.year, coverUrl: selected.coverUrl,
+        platformId, provider: selected.provider, providerId: selected.id, title: selected.title, year: selected.year, coverUrl: selected.coverUrl,
         description: selected.description, linkReleaseIds: matched?.releases.map((release) => release.id),
       }) });
       await queryClient.invalidateQueries({ queryKey: ['games'] });
@@ -64,13 +66,14 @@ export function GameAdd() {
     <form onSubmit={search} className="flex flex-wrap items-end gap-2">
       <label className="text-sm">{t('platform')}<select required className="mt-1 block rounded border bg-white px-3 py-2 dark:bg-gray-800" value={platformId} onChange={(event) => setPlatformId(event.target.value)}><option value="">{t('choosePlatform')}</option>{platforms.data?.map((platform) => <option key={platform.id} value={platform.id}>{platform.name}</option>)}</select></label>
       <label className="flex-1 text-sm">{t('gameName')}<Input required value={name} onChange={(event) => setName(event.target.value)} /></label>
-      <Button disabled={busy || !platformId || !name.trim()} type="submit">{t('searchTgdb')}</Button>
+      <Button disabled={busy || !platformId || !name.trim()} type="submit">{t('searchMetadata')}</Button>
     </form>
     {error && !selected && <p role="alert" className="text-red-600">{error}</p>}
+    {warnings.map((warning) => <p key={warning} role="status" className="text-amber-600">{warning}</p>)}
     {searched && <h2 className="text-lg font-medium">{t('resultsFor', { name: searched })}</h2>}
-    <div className="space-y-2">{results.map((result) => <button key={result.id} className="flex w-full gap-3 rounded border p-3 text-left hover:border-blue-500" onClick={() => choose(result)}>
+    <div className="space-y-2">{results.map((result) => <button key={`${result.provider}:${result.id}`} className="flex w-full gap-3 rounded border p-3 text-left hover:border-blue-500" onClick={() => choose(result)}>
       {result.coverUrl && <img src={result.coverUrl} alt="" className="h-20 w-14 object-cover" />}
-      <span><strong>{result.title}</strong><br /><small>{result.year}</small></span>
+      <span><strong>{result.title}</strong><br /><small>{result.provider.toUpperCase()} · {result.year}</small></span>
     </button>)}</div>
     {searched && !busy && results.length === 0 && !error && <p>{t('noResults')}</p>}
     {selected && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={() => !busy && setSelected(null)}>

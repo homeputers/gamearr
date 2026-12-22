@@ -11,11 +11,13 @@ import { createRssMagnetIndexer } from './indexers/rssMagnet.js';
 export const rawg = {
   searchGame: rawgModule.searchGame,
   getGame: rawgModule.getGame,
+  resolvePlatform: rawgModule.resolvePlatform,
 };
 
 export const igdb = {
   searchGame: igdbModule.searchGame,
   getGame: igdbModule.getGame,
+  resolvePlatform: igdbModule.resolvePlatform,
 };
 export const tgdb = tgdbModule;
 export const emulationstation = {
