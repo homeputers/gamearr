@@ -1,4 +1,4 @@
-import { Controller, Get, Query, Inject, Post, Body } from '@nestjs/common';
+import { Controller, Get, Query, Inject, Post, Body, Param } from '@nestjs/common';
 import { GameService } from './game.service.js';
 
 @Controller('games')
@@ -32,6 +32,26 @@ export class GameController {
   @Post('duplicates/apply')
   applyDuplicates(@Body() body: { overrides?: Record<string, string>; dryRun?: boolean }) {
     return this.service.applyOneGameOneRom(body.overrides ?? {}, body.dryRun ?? true);
+  }
+
+  @Get('tgdb/search')
+  searchTgdb(@Query('platformId') platformId: string, @Query('q') q: string) {
+    return this.service.searchTgdb(platformId, q);
+  }
+
+  @Get('possible-matches')
+  possibleMatches(@Query('platformId') platformId: string, @Query('title') title: string) {
+    return this.service.possibleMatches(platformId, title);
+  }
+
+  @Post()
+  add(@Body() body: { platformId: string; tgdbId: string; title: string; year?: number; coverUrl?: string; description?: string; linkReleaseIds?: string[] }) {
+    return this.service.add(body);
+  }
+
+  @Get(':id')
+  findOne(@Param('id') id: string) {
+    return this.service.findOne(id);
   }
 }
 

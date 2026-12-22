@@ -1,5 +1,6 @@
 import * as rawgModule from './providers/rawg.js';
 import * as igdbModule from './providers/igdb.js';
+import * as tgdbModule from './providers/tgdb.js';
 export { QbitClient } from './downloads/qbittorrent.js';
 import * as emulationstationModule from './exporters/emulationstation.js';
 import * as nointroDatModule from './dat/nointro.js';
@@ -16,6 +17,7 @@ export const igdb = {
   searchGame: igdbModule.searchGame,
   getGame: igdbModule.getGame,
 };
+export const tgdb = tgdbModule;
 export const emulationstation = {
   exportAll: emulationstationModule.exportEmulationStation,
 };

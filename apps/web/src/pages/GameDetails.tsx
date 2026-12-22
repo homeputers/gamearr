@@ -1,0 +1,27 @@
+import { Link, useParams } from 'react-router-dom';
+import { useApiQuery } from '../lib/api';
+import { GameEntry } from '../lib/game';
+import { useTranslation } from 'react-i18next';
+
+export function GameDetails() {
+  const { t } = useTranslation('games');
+  const { id } = useParams();
+  const game = useApiQuery<GameEntry>({ queryKey: ['game', id], path: `/games/${encodeURIComponent(id ?? '')}`, enabled: !!id });
+  if (game.isLoading) return <p>{t('loadingGame')}</p>;
+  if (game.error || !game.data) return <p>{t('gameNotFound')}</p>;
+  const entry = game.data;
+  return <div className="max-w-5xl space-y-5">
+    <Link className="text-sm underline" to="/games">← {t('games')}</Link>
+    <div className="flex gap-5">{entry.coverUrl && <img src={entry.coverUrl} alt="" className="w-32 rounded object-cover" />}
+      <div><h1 className="text-2xl font-semibold">{entry.title}</h1><p>{entry.platform}{entry.year ? ` · ${entry.year}` : ''}</p><p className="text-sm">{entry.available ? t('available') : t('noFiles')}</p></div>
+    </div>
+    {entry.description && <p>{entry.description}</p>}
+    <section><h2 className="text-lg font-medium">{t('releasesFiles')}</h2>
+      {entry.releases.every((release) => release.artifacts.length === 0) && <p className="text-gray-500">{t('noFilesYet')}</p>}
+      {entry.releases.map((release) => <div key={release.id} className="mt-2 rounded border p-3">
+        <div className="text-sm">{[release.region, release.language].filter(Boolean).join(' · ') || t('release')}</div>
+        {release.artifacts.map((artifact) => <div className="break-all text-sm" key={artifact.id}>{artifact.path} · {artifact.available ? t('available') : t('missing')}</div>)}
+      </div>)}
+    </section>
+  </div>;
+}
