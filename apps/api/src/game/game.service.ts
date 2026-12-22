@@ -44,10 +44,11 @@ export class GameService {
     for (const release of releases as any[]) {
       const artifactsByPlatform = new Map<string, any[]>();
       for (const artifact of release.artifacts) {
+        if (artifact.multiPartGroup && !['cue', 'gdi'].includes(artifact.format)) continue;
         const id = artifact.library.platformId;
         artifactsByPlatform.set(id, [...(artifactsByPlatform.get(id) ?? []), artifact]);
       }
-      const ids = new Set([...(release.platformId ? [release.platformId] : []), ...artifactsByPlatform.keys()]);
+      const ids = new Set([...(release.platformId && release.artifacts.length === 0 ? [release.platformId] : []), ...artifactsByPlatform.keys()]);
       for (const platformId of ids) {
         if (platforms?.length && !platforms.includes(platformId)) continue;
         const artifacts = artifactsByPlatform.get(platformId) ?? [];

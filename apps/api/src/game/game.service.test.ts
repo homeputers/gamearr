@@ -37,3 +37,18 @@ test('keeps a metadata-only game in the library list', async () => {
   assert.equal(entries[0].available, false);
   assert.equal(entries[0].title, 'New Game');
 });
+
+test('hides multi-track members while keeping the descriptor game', async () => {
+  const release = (id: string, title: string, format: string, multiPartGroup: string) => ({
+    id, gameId: id, platformId: 'platform-1', region: null, language: null,
+    game: { id, title, provider: 'file', providerId: id, year: null, coverUrl: null, description: null },
+    artifacts: [{ id, path: `${title}.${format}`, available: true, matchSource: 'filename',
+      format, multiPartGroup, library: { platformId: 'platform-1' } }],
+  });
+  const prisma = {
+    release: { findMany: async () => [release('cue', 'Game', 'cue', 'Game'), release('bin', 'Track', 'bin', 'Game')] },
+    platform: { findMany: async () => [{ id: 'platform-1', name: 'Console' }] },
+  } as unknown as PrismaService;
+  const entries = await new GameService(prisma).findAll({});
+  assert.deepEqual(entries.map((entry) => entry.title), ['Game']);
+});
