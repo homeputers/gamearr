@@ -6,7 +6,7 @@ Use Docker Compose v2 and the root `docker-compose.yml`. Start with a copy of `.
 - Run `docker run --rm -it caddy:2-alpine caddy hash-password`. Store the resulting bcrypt hash in single quotes as `ADMIN_PASSWORD_HASH`. Your browser login is `admin` with the password you entered.
 - Set absolute host paths for `LIB_ROOT`, `DOWNLOADS_ROOT`, and `DATA_ROOT`. Create all three directories. The library is writable by the worker. The downloads mount is read-only. The application stores settings, activity, and DAT files under the data mount.
 - Set `QBIT_REMOTE_ROOT` to the download root as qBittorrent sees it. For example, if qBittorrent reports `/torrents/completed/Title`, map its `/torrents` directory to the worker's `/downloads` and use `QBIT_REMOTE_ROOT=/torrents`.
-- For published images set `GAMEARR_VERSION` to the release version, then run `docker compose pull && docker compose up -d`. For a checkout use `docker compose build api worker web && docker compose up -d --no-build`.
+- For published images set `GAMEARR_VERSION` to the image version without the `v` prefix, for example `0.2.1`, then run `docker compose pull && docker compose up -d`. New releases publish images for Linux AMD64 and ARM64. For a checkout use `docker compose build api worker web && docker compose up -d --no-build`.
 
 Open the web interface on port 5173. The default bind is loopback. For NAS access, forward through a TLS reverse proxy to that port. HTTP Basic authentication requires an encrypted connection when crossing a network.
 
