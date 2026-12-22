@@ -1,5 +1,7 @@
 import { useApiQuery, useApiMutation } from '../lib/api';
 import { useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 
 interface Download {
   id: string;
@@ -10,6 +12,9 @@ interface Download {
   dlspeed?: number;
   eta?: number;
   state: string;
+  gameTitle?: string;
+  review?: { artifactIds?: string[]; conflictIds?: string[] };
+  detectedGames?: string[];
 }
 
 function formatSpeed(bytes: number) {
@@ -36,6 +41,7 @@ function formatEta(seconds: number) {
 }
 
 export function Downloads() {
+  const { t } = useTranslation('flow');
   const queryClient = useQueryClient();
   const { data, isLoading } = useApiQuery<Download[]>({
     queryKey: ['downloads'],
@@ -46,6 +52,10 @@ export function Downloads() {
   const libraries = useApiQuery<{ id: string; path: string }[]>({ queryKey: ['libraries'], path: '/libraries' });
   const destination = useApiMutation<unknown, { id: string; libraryId: string }>(
     ({ id, libraryId }) => ({ path: '/downloads/' + id + '/destination', init: { method: 'POST', body: JSON.stringify({ libraryId }) } }),
+    { onSuccess: () => queryClient.invalidateQueries({ queryKey: ['downloads'] }), onError: error => toast.error(error.message) },
+  );
+  const review = useApiMutation<unknown, { id: string; choice: 'selected' | 'detected' }>(
+    ({ id, choice }) => ({ path: `/downloads/${id}/review`, init: { method: 'POST', body: JSON.stringify({ choice }) } }),
     { onSuccess: () => queryClient.invalidateQueries({ queryKey: ['downloads'] }) },
   );
 
@@ -120,7 +130,7 @@ export function Downloads() {
 
   return (
     <div className="p-4">
-      <h1 className="text-xl mb-4">Downloads</h1>
+      <h2 className="text-lg mb-4">{t('currentDownloads')}</h2>
       {!isLoading && data && data.length === 0 && (
         <p className="text-gray-500">No downloads</p>
       )}
@@ -139,9 +149,9 @@ export function Downloads() {
           </thead>
           <tbody>
             {!isLoading &&
-              data?.map((d) => (
+              data?.filter(d => d.state !== 'imported').map((d) => (
                 <tr key={d.id} className="border-t">
-                  <td className="p-2">{d.name}</td>
+                  <td className="p-2">{d.name}{d.gameTitle && <span className="block text-xs text-gray-500">{d.gameTitle}</span>}</td>
                 <td className="p-2">{d.client}</td>
                 <td className="p-2 w-48">
                   <div className="w-full bg-gray-200 rounded h-2">
@@ -161,13 +171,15 @@ export function Downloads() {
                     {libraries.data?.map(l => <option key={l.id} value={l.id}>{l.path}</option>)}
                   </select>}
                   {d.state === 'completed' && (
-                    <a href="/activity" className="text-blue-600 ml-2">
-                      Show in Imports
+                    <a href="/settings/system-activity" className="text-blue-600 ml-2">
+                      {t('showImportActivity')}
                     </a>
                   )}
+                  {d.state === 'needs_review' && <span className="ml-2">{t('matchConflict')}: {t('selected')} {d.gameTitle ?? t('game')}; {t('detected')} {d.detectedGames?.join(', ') || t('otherGame')}</span>}
                 </td>
                 <td className="p-2 space-x-2">
-                  {d.state.startsWith('paused') ? (
+                  {d.state === 'needs_review' && <><button className="text-blue-600" onClick={() => review.mutate({ id: d.id, choice: 'selected' })}>{t('assignSelected')}</button><button className="text-blue-600" onClick={() => review.mutate({ id: d.id, choice: 'detected' })}>{t('keepDetected')}</button></>}
+                  {d.state === 'needs_review' ? null : d.state.startsWith('paused') ? (
                     <button
                       className="text-blue-600"
                       onClick={() => resumeMut.mutate({ id: d.id })}
@@ -182,12 +194,12 @@ export function Downloads() {
                       Pause
                     </button>
                   )}
-                  <button
+                  {d.state !== 'needs_review' && <button
                     className="text-red-600"
                     onClick={() => removeMut.mutate({ id: d.id })}
                   >
                     Remove
-                  </button>
+                  </button>}
                 </td>
                 </tr>
               ))}

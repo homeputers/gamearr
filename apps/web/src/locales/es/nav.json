@@ -8,5 +8,8 @@
   "downloads": "Descargas",
   "settings": "Configuración",
   "insights": "Perspectivas",
-  "support": "Soporte"
+  "support": "Soporte",
+  "wanted": "Buscados",
+  "missing": "Faltantes",
+  "systemActivity": "Actividad del sistema"
 }

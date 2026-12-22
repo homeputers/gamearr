@@ -8,5 +8,8 @@
   "downloads": "Downloads",
   "settings": "Settings",
   "insights": "Insights",
-  "support": "Support"
+  "support": "Support",
+  "wanted": "Wanted",
+  "missing": "Missing",
+  "systemActivity": "System Activity"
 }

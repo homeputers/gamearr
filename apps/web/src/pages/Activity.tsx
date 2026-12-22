@@ -1,32 +1,18 @@
-import { useApiMutation, useApiQuery } from '../lib/api';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
+import { useApiQuery } from '../lib/api';
+import { Downloads } from './Downloads';
 
-interface Entry {
-  id: string;
-  type: string;
-  status?: string;
-  message?: string;
-  timestamp: string;
-  details?: { file?: string };
-  retry?: { path: string };
-}
+interface Download { id: string; name?: string; gameId?: string; platformId?: string; gameTitle?: string; state: string; importedAt?: string; review?: { resolvedChoice?: string }; detectedGames?: string[] }
 
 export function Activity() {
-  const { data, refetch } = useApiQuery<Entry[]>({
-    queryKey: ['activity'], path: '/imports/activity', refetchInterval: 3000,
-  });
-  const retry = useApiMutation<unknown, string>(path => ({ path, init: { method: 'POST' } }), {
-    onSuccess: () => refetch(),
-  });
-  return <section className="p-4">
-    <h1 className="text-xl">Activity</h1>
-    {data?.length === 0 && <p>No activity yet</p>}
-    <table className="w-full text-left text-sm">
-      <thead><tr>{['Time', 'Operation', 'File or library', 'Status', 'Details', ''].map(h => <th key={h}>{h}</th>)}</tr></thead>
-      <tbody>{data?.slice().sort((a,b) => b.timestamp.localeCompare(a.timestamp)).map(row =>
-        <tr key={row.id}><td>{new Date(row.timestamp).toLocaleString()}</td><td>{row.type}</td>
-          <td>{row.details?.file}</td><td>{row.status}</td><td>{row.message}</td>
-          <td>{row.status === 'failed' && row.retry && <button onClick={() => retry.mutate(row.retry!.path)}>Retry</button>}</td>
-        </tr>)}</tbody>
-    </table>
+  const { t } = useTranslation('flow');
+  const [tab, setTab] = useState<'queue' | 'history'>('queue');
+  const downloads = useApiQuery<Download[]>({ queryKey: ['downloads'], path: '/downloads', refetchInterval: 3000 });
+  const history = downloads.data?.filter(download => download.state === 'imported').sort((a, b) => (b.importedAt ?? '').localeCompare(a.importedAt ?? '')) ?? [];
+  return <section className="space-y-4"><h1 className="text-xl font-semibold">{t('activity')}</h1>
+    <div role="tablist" className="flex gap-2"><button role="tab" aria-selected={tab === 'queue'} className="rounded border px-3 py-1" onClick={() => setTab('queue')}>{t('queue')}</button><button role="tab" aria-selected={tab === 'history'} className="rounded border px-3 py-1" onClick={() => setTab('history')}>{t('history')}</button></div>
+    {tab === 'queue' ? <Downloads /> : <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr><th className="p-2">{t('downloadName')}</th><th className="p-2">{t('game')}</th><th className="p-2">{t('imported')}</th></tr></thead><tbody>{history.map(download => <tr key={download.id} className="border-t"><td className="p-2">{download.name}</td><td className="p-2">{download.review?.resolvedChoice === 'detected' ? download.detectedGames?.join(', ') : download.gameId && download.platformId ? <Link className="underline" to={`/games/${encodeURIComponent(`${download.gameId}:${download.platformId}`)}`}>{download.gameTitle}</Link> : '—'}</td><td className="p-2">{download.importedAt ? new Date(download.importedAt).toLocaleString() : '—'}</td></tr>)}</tbody></table>{downloads.isSuccess && history.length === 0 && <p>{t('noHistory')}</p>}</div>}
   </section>;
 }

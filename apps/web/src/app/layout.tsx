@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { NavLink, Routes, Route, Navigate, useNavigate } from 'react-router-dom';
-import { Folder, FileQuestion, Gamepad2, Activity as ActivityIcon, Download, Settings as SettingsIcon, Menu, Sun, Moon, User, BarChart3, LifeBuoy, Search as SearchIcon } from 'lucide-react';
+import { Folder, FileQuestion, Gamepad2, Activity as ActivityIcon, Settings as SettingsIcon, Menu, Sun, Moon, User, BarChart3, LifeBuoy } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Libraries } from '../pages/Libraries';
 import { Unmatched } from '../pages/Unmatched';
@@ -9,8 +9,8 @@ import { GameAdd } from '../pages/GameAdd';
 import { GameDetails } from '../pages/GameDetails';
 import { GamesDuplicates } from '../pages/GamesDuplicates';
 import { Activity } from '../pages/Activity';
-import { Downloads } from '../pages/Downloads';
-import { Search as SearchPage } from '../pages/Search';
+import { Missing } from '../pages/Missing';
+import { SystemActivity } from '../pages/SystemActivity';
 import { Settings } from '../pages/Settings';
 import { SettingsExporters } from '../pages/SettingsExporters';
 import { SettingsProviders } from '../pages/SettingsProviders';
@@ -89,8 +89,7 @@ export function Layout() {
     { to: '/games', label: t('games', { ns: 'nav' }), icon: Gamepad2 },
     { to: '/insights', label: t('insights', { ns: 'nav' }), icon: BarChart3 },
     { to: '/activity', label: t('activity', { ns: 'nav' }), icon: ActivityIcon },
-    { to: '/search', label: t('search', { ns: 'nav' }), icon: SearchIcon },
-    { to: '/downloads', label: t('downloads', { ns: 'nav' }), icon: Download },
+    { to: '/wanted', label: t('wanted', { ns: 'nav' }), icon: FileQuestion },
     { to: '/settings', label: t('settings', { ns: 'nav' }), icon: SettingsIcon },
     { to: '/support', label: t('support', { ns: 'nav' }), icon: LifeBuoy },
   ];
@@ -127,6 +126,7 @@ export function Layout() {
               <span>{label}</span>
             </NavLink>
             {to === '/games' && <NavLink to="/games/add" onClick={() => setSidebarOpen(false)} className={({ isActive }) => cn('ml-8 block rounded px-2 py-1 text-sm hover:bg-gray-200 dark:hover:bg-gray-700', isActive && 'bg-gray-200 font-medium dark:bg-gray-700')}>{t('addNew', { ns: 'nav' })}</NavLink>}
+            {to === '/wanted' && <NavLink to="/wanted/missing" onClick={() => setSidebarOpen(false)} className="ml-8 block rounded px-2 py-1 text-sm hover:bg-gray-200 dark:hover:bg-gray-700">{t('missing', { ns: 'nav' })}</NavLink>}
             </React.Fragment>
           ))}
         </nav>
@@ -179,9 +179,10 @@ export function Layout() {
           <Route path="/games/duplicates" element={<GamesDuplicates />} />
           <Route path="/insights" element={<Insights />} />
           <Route path="/activity" element={<Activity />} />
-          <Route path="/search" element={<SearchPage />} />
-          <Route path="/downloads" element={<Downloads />} />
+          <Route path="/wanted" element={<Navigate to="/wanted/missing" replace />} />
+          <Route path="/wanted/missing" element={<Missing />} />
           <Route path="/settings" element={<Settings />} />
+            <Route path="/settings/system-activity" element={<SystemActivity />} />
             <Route path="/settings/exporters" element={<SettingsExporters />} />
             <Route path="/settings/providers" element={<SettingsProviders />} />
             <Route path="/settings/indexers" element={<SettingsIndexers />} />

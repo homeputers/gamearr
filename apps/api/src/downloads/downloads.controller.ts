@@ -17,6 +17,9 @@ const fromSearchSchema = z
     id: z.string().optional(),
     link: z.string().optional(),
     category: z.string().optional(),
+    gameId: z.string().optional(),
+    platformId: z.string().optional(),
+    title: z.string().optional(),
   })
   .refine((d) => d.id || d.link, { message: 'id or link required' });
 
@@ -52,6 +55,9 @@ export class DownloadsController {
         id: { type: 'string', nullable: true },
         link: { type: 'string', nullable: true },
         category: { type: 'string', nullable: true },
+        gameId: { type: 'string', nullable: true },
+        platformId: { type: 'string', nullable: true },
+        title: { type: 'string', nullable: true },
       },
     },
   })
@@ -63,6 +69,9 @@ export class DownloadsController {
       id?: string;
       link?: string;
       category?: string;
+      gameId?: string;
+      platformId?: string;
+      title?: string;
     },
   ) {
     return this.service.addFromSearch(body);
@@ -77,6 +86,12 @@ export class DownloadsController {
   @Get()
   list() {
     return this.service.list();
+  }
+
+  @Post(':id/review')
+  @ApiBody({ schema: { type: 'object', required: ['choice'], properties: { choice: { type: 'string', enum: ['selected', 'detected'] } } } })
+  resolveReview(@Param('id') id: string, @Body(new ZodValidationPipe(z.object({ choice: z.enum(['selected', 'detected']) }))) body: { choice: 'selected' | 'detected' }) {
+    return this.service.resolveReview(id, body.choice);
   }
 
   @Post('test')

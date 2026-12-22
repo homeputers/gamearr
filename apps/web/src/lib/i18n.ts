@@ -5,10 +5,12 @@ import enCommon from '../locales/en/common.json';
 import enNav from '../locales/en/nav.json';
 import enSettings from '../locales/en/settings.json';
 import enGames from '../locales/en/games.json';
+import enFlow from '../locales/en/flow.json';
 import esCommon from '../locales/es/common.json';
 import esNav from '../locales/es/nav.json';
 import esSettings from '../locales/es/settings.json';
 import esGames from '../locales/es/games.json';
+import esFlow from '../locales/es/flow.json';
 
 const resources = {
   en: {
@@ -16,12 +18,14 @@ const resources = {
     nav: enNav,
     settings: enSettings,
     games: enGames,
+    flow: enFlow,
   },
   es: {
     common: esCommon,
     nav: esNav,
     settings: esSettings,
     games: esGames,
+    flow: esFlow,
   },
 };
 
@@ -34,7 +38,7 @@ i18n
     lng: storedLng || 'en',
     fallbackLng: 'en',
     interpolation: { escapeValue: false },
-    ns: ['common', 'nav', 'settings', 'games'],
+    ns: ['common', 'nav', 'settings', 'games', 'flow'],
     defaultNS: 'common',
   });
 

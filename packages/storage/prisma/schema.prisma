@@ -64,6 +64,7 @@ model Game {
   coverUrl   String?
   description String?
   releases   Release[]
+  downloads  Download[]
 
   @@unique([provider, providerId])
 }
@@ -128,6 +129,13 @@ model Download {
   library Library? @relation(fields: [libraryId], references: [id], onDelete: Restrict)
   torrentHash String?
   doneAt    DateTime? @map("done_at")
+  gameId    String?
+  game      Game?     @relation(fields: [gameId], references: [id], onDelete: SetNull)
+  platformId String?
+  title     String?
+  importedAt DateTime?
+  review    Json?
+  @@index([gameId, platformId])
 }
 
 model IndexerConfig {
