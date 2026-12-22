@@ -43,6 +43,7 @@ test('adds a TGDB result and links a confirmed scanned game', async () => {
     await user.type(screen.getByLabelText('Game name'), 'Example');
     await user.click(screen.getByRole('button', { name: 'Search TGDB' }));
     await user.click(await screen.findByRole('button', { name: /Example.*2001/ }));
+    expect(screen.getByRole('dialog', { name: 'Add Example?' })).toBeInTheDocument();
     await screen.findByRole('option', { name: /Example.*1 files/ });
     await user.selectOptions(screen.getByLabelText('Scanned game'), 'old-game:platform-1');
     await user.click(screen.getByRole('button', { name: 'Add game' }));
