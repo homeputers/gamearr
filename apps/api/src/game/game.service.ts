@@ -83,7 +83,7 @@ export class GameService {
     const platform = await this.prisma.platform.findUnique({ where: { id: platformId } });
     if (!platform) throw new NotFoundException('Platform not found');
     try {
-      const tgdbPlatformId = await tgdb.resolvePlatform([platform.name, ...platform.aliases]);
+      const tgdbPlatformId = await tgdb.resolvePlatform([platform.id, platform.name, ...platform.aliases]);
       return tgdb.searchGame(name.trim(), tgdbPlatformId);
     } catch (error) {
       throw new BadRequestException((error as Error).message);

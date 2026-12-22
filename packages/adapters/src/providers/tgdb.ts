@@ -20,9 +20,20 @@ function normalized(name: string) {
 export async function resolvePlatform(names: string[]) {
   const data = await request('/Platforms', {});
   const platforms = Object.values(data.data?.platforms ?? {}) as any[];
-  const match = platforms.find((platform) => names.some((name) => normalized(name) === normalized(platform.name)));
+  const match = findPlatform(names, platforms);
   if (!match) throw new Error('This platform could not be matched to a TGDB platform. Add a matching platform alias in Settings.');
   return String(match.id);
+}
+
+export function findPlatform(names: string[], platforms: { id: number; name: string }[]) {
+  const candidates = new Set(names.map(normalized));
+  return platforms.find((platform) => {
+    const nameWithoutAbbreviation = platform.name.replace(/\s*\([^)]*\)\s*$/, '');
+    const abbreviation = platform.name.match(/\(([^)]+)\)\s*$/)?.[1];
+    return candidates.has(normalized(platform.name)) ||
+      candidates.has(normalized(nameWithoutAbbreviation)) ||
+      (abbreviation !== undefined && candidates.has(normalized(abbreviation)));
+  });
 }
 
 export async function searchGame(name: string, platformId: string) {
