@@ -1,322 +1,106 @@
-import { useState, useEffect, useMemo } from 'react';
-import { useApiQuery, apiFetch } from '../lib/api';
+import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { apiFetch, useApiQuery } from '../lib/api';
+import { toast } from 'sonner';
+import { useTranslation } from 'react-i18next';
+import { GameEntry } from '../lib/game';
 import { Input } from '../components/ui/input';
 import { Button } from '../components/ui/button';
-import { toast } from 'sonner';
-import { useCommand } from '../components/command-palette';
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent } from '../components/ui/dropdown-menu';
 
-interface Game {
-  available: boolean;
-  matchSource: string;
-  id: string;
-  title: string;
-  platform: string;
-  year?: number;
-  coverUrl?: string;
-  region?: string;
-  language?: string;
-  languages?: string[];
-}
-
-interface Filters {
-  search: string;
-  platforms: string[];
-  regionsText: string;
-  yearStart: string;
-  yearEnd: string;
-}
-
-interface SavedView {
-  name: string;
-  filters: Filters;
-}
-
-function useDebouncedValue<T>(value: T, delay: number) {
-  const [debounced, setDebounced] = useState(value);
-  useEffect(() => {
-    const id = setTimeout(() => setDebounced(value), delay);
-    return () => clearTimeout(id);
-  }, [value, delay]);
-  return debounced;
-}
+interface Filters { search: string; region: string; yearStart: string; yearEnd: string }
+interface SavedView { name: string; filters: Filters; platformId: string }
+const emptyFilters: Filters = { search: '', region: '', yearStart: '', yearEnd: '' };
 
 export function Games() {
-  const [filters, setFilters] = useState<Filters>({
-    search: '',
-    platforms: [],
-    regionsText: '',
-    yearStart: '',
-    yearEnd: '',
-  });
-
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-  const { setActions } = useCommand();
-
-  const debouncedSearch = useDebouncedValue(filters.search, 300);
-  const regionArray = useMemo(
-    () => filters.regionsText.split(',').map((r) => r.trim()).filter(Boolean),
-    [filters.regionsText],
-  );
-
-  const queryString = useMemo(() => {
-    const params = new URLSearchParams();
-    if (filters.platforms.length) params.set('platform', filters.platforms.join(','));
-    if (regionArray.length) params.set('regions', regionArray.join(','));
-    if (filters.yearStart) params.set('yearStart', filters.yearStart);
-    if (filters.yearEnd) params.set('yearEnd', filters.yearEnd);
-    if (debouncedSearch) params.set('q', debouncedSearch);
-    const qs = params.toString();
-    return qs ? `?${qs}` : '';
-  }, [filters.platforms, regionArray, filters.yearStart, filters.yearEnd, debouncedSearch]);
-
-  const { data } = useApiQuery<Game[]>({
-    queryKey: ['games', filters.platforms, regionArray, filters.yearStart, filters.yearEnd, debouncedSearch],
-    path: `/games${queryString}`,
-  });
-
-  const platformsQuery = useApiQuery<{ id: string; name: string }[]>({
-    queryKey: ['platforms'],
-    path: '/platforms',
-  });
-
+  const { t } = useTranslation('games');
+  const [platformId, setPlatformId] = useState('');
+  const [filters, setFilters] = useState<Filters>(emptyFilters);
+  const [layout, setLayout] = useState<'tiles' | 'rows'>('tiles');
+  const [viewName, setViewName] = useState('');
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [savedViews, setSavedViews] = useState<SavedView[]>(() => {
     try {
-      const raw = localStorage.getItem('gameViews');
-      return raw ? JSON.parse(raw) : [];
-    } catch {
-      return [];
-    }
+      const current = localStorage.getItem('gameViewsV2');
+      if (current) return JSON.parse(current);
+      const old = JSON.parse(localStorage.getItem('gameViews') || '[]') as { name: string; filters: { search: string; regionsText: string; yearStart: string; yearEnd: string; platforms: string[] } }[];
+      return old.map((view) => ({ name: view.name, filters: { search: view.filters.search, region: view.filters.regionsText, yearStart: view.filters.yearStart, yearEnd: view.filters.yearEnd }, platformId: view.filters.platforms[0] ?? '' }));
+    } catch { return []; }
   });
-  useEffect(() => {
-    localStorage.setItem('gameViews', JSON.stringify(savedViews));
-  }, [savedViews]);
-
-  const [viewName, setViewName] = useState('');
+  const platforms = useApiQuery<{ id: string; name: string }[]>({ queryKey: ['platforms'], path: '/platforms' });
+  const path = useMemo(() => {
+    const params = new URLSearchParams();
+    if (platformId) params.set('platform', platformId);
+    if (filters.search) params.set('q', filters.search);
+    if (filters.region) params.set('regions', filters.region);
+    if (filters.yearStart) params.set('yearStart', filters.yearStart);
+    if (filters.yearEnd) params.set('yearEnd', filters.yearEnd);
+    return `/games?${params}`;
+  }, [platformId, filters]);
+  const games = useApiQuery<GameEntry[]>({ queryKey: ['games', path], path });
 
   function saveView() {
-    if (!viewName) return;
-    setSavedViews((views) => {
-      const idx = views.findIndex((v) => v.name === viewName);
-      const newView = { name: viewName, filters };
-      if (idx >= 0) {
-        const copy = [...views];
-        copy[idx] = newView;
-        return copy;
-      }
-      return [...views, newView];
-    });
+    if (!viewName.trim()) return;
+    const next = [...savedViews.filter((view) => view.name !== viewName), { name: viewName, filters, platformId }];
+    setSavedViews(next);
+    localStorage.setItem('gameViewsV2', JSON.stringify(next));
   }
-
-  function applyView(view: SavedView) {
-    setFilters(view.filters);
-    setViewName(view.name);
-  }
-
   function deleteView(name: string) {
-    setSavedViews((views) => views.filter((v) => v.name !== name));
+    const next = savedViews.filter((view) => view.name !== name);
+    setSavedViews(next);
+    localStorage.setItem('gameViewsV2', JSON.stringify(next));
+  }
+  async function bulk(action: 'rescan' | 'organize' | 'export') {
+    const selected = games.data?.filter((game) => selectedIds.includes(game.id)) ?? [];
+    const ids = selected.flatMap((game) => game.releases.flatMap((release) => release.artifacts.map((artifact) => artifact.id)));
+    try {
+      if (action === 'export') await apiFetch('/exports', { method: 'POST', body: JSON.stringify({ ids }) });
+      else await Promise.all(selected.flatMap((game) => game.releases.map((release) => apiFetch(`/games/${release.id}/${action}`, { method: 'POST' }))));
+      toast.success(`${action} requested`);
+    } catch (error) { toast.error((error as Error).message); }
   }
 
-  function toggle(id: string, checked: boolean) {
-    setSelectedIds((s) => {
-      const copy = new Set(s);
-      if (checked) copy.add(id);
-      else copy.delete(id);
-      return copy;
-    });
-  }
-
-  function toggleAll(checked: boolean) {
-    if (!data) return;
-    setSelectedIds(checked ? new Set(data.map((g) => g.id)) : new Set());
-  }
-
-  async function bulk(path: string, ids: string[]) {
-    await Promise.all(ids.map((id) => apiFetch(path.replace(':id', id), { method: 'POST' }))); 
-  }
-
-  const bulkMatch = async (ids: string[]) => {
-    toast(`Match ${ids.length} items`);
-  };
-  const bulkRescan = async (ids: string[]) => {
-    await bulk('/games/:id/rescan', ids);
-    toast(`Rescan requested for ${ids.length} items`);
-  };
-  const bulkReorg = async (ids: string[]) => {
-    await bulk('/games/:id/organize', ids);
-    toast(`Re-organize requested for ${ids.length} items`);
-  };
-  const bulkExport = async (ids: string[]) => {
-    await apiFetch('/exports', { method: 'POST', body: JSON.stringify({ ids }) });
-    toast(`Export requested for ${ids.length} items`);
-  };
-
-  useEffect(() => {
-    const ids = Array.from(selectedIds);
-    if (ids.length) {
-      setActions([
-        { id: 'match', label: 'Match with selection…', action: () => bulkMatch(ids) },
-        { id: 'rescan', label: 'Rescan', action: () => bulkRescan(ids) },
-        { id: 'reorg', label: 'Re-organize', action: () => bulkReorg(ids) },
-        { id: 'export', label: 'Export', action: () => bulkExport(ids) },
-      ]);
-    } else {
-      setActions([]);
-    }
-    return () => setActions([]);
-  }, [selectedIds, setActions]);
-
-  return (
-    <div className="p-4 space-y-4">
-      <h1 className="text-xl">Games</h1>
-
-      <div className="space-y-2">
-        <Input
-          placeholder="Search"
-          value={filters.search}
-          onChange={(e) => setFilters((f) => ({ ...f, search: e.target.value }))}
-          className="w-48"
-        />
-
-        <div className="flex flex-wrap gap-2">
-          {platformsQuery.data?.map((p) => (
-            <label key={p.id} className="flex items-center gap-1 text-sm">
-              <input
-                type="checkbox"
-                value={p.id}
-                checked={filters.platforms.includes(p.id)}
-                onChange={(e) =>
-                  setFilters((f) => {
-                    const selected = e.target.checked
-                      ? [...f.platforms, p.id]
-                      : f.platforms.filter((id) => id !== p.id);
-                    return { ...f, platforms: selected };
-                  })
-                }
-              />
-              {p.name}
-            </label>
-          ))}
-        </div>
-
-        <Input
-          placeholder="Regions (comma separated)"
-          value={filters.regionsText}
-          onChange={(e) => setFilters((f) => ({ ...f, regionsText: e.target.value }))}
-          className="w-64"
-        />
-
-        <div className="flex gap-2">
-          <Input
-            type="number"
-            placeholder="Year start"
-            value={filters.yearStart}
-            onChange={(e) => setFilters((f) => ({ ...f, yearStart: e.target.value }))}
-            className="w-24"
-          />
-          <Input
-            type="number"
-            placeholder="Year end"
-            value={filters.yearEnd}
-            onChange={(e) => setFilters((f) => ({ ...f, yearEnd: e.target.value }))}
-            className="w-24"
-          />
-        </div>
-      </div>
-
-      <div className="space-y-2">
-        <div className="flex gap-2">
-          <Input
-            placeholder="View name"
-            value={viewName}
-            onChange={(e) => setViewName(e.target.value)}
-            className="w-40"
-          />
-          <Button onClick={saveView}>Save View</Button>
-        </div>
-
-        <div className="flex flex-wrap gap-2">
-          {savedViews.map((v) => (
-            <div key={v.name} className="flex items-center gap-1">
-              <Button variant="ghost" onClick={() => applyView(v)}>
-                {v.name}
-              </Button>
-              <Button variant="ghost" onClick={() => deleteView(v.name)}>
-                &times;
-              </Button>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {data && data.length === 0 && (
-        <p className="text-gray-500">No games found</p>
-      )}
-
-      {data && data.length > 0 && (
-        <div className="flex items-center gap-2">
-          <input
-            type="checkbox"
-            checked={selectedIds.size === data.length}
-            onChange={(e) => toggleAll(e.target.checked)}
-          />
-          <span className="text-sm">Select all</span>
-        </div>
-      )}
-
-      {selectedIds.size > 0 && (
-        <div className="flex gap-2">
-          <Button onClick={() => bulkMatch(Array.from(selectedIds))}>Match with selection…</Button>
-          <Button onClick={() => bulkRescan(Array.from(selectedIds))}>Rescan</Button>
-          <Button onClick={() => bulkReorg(Array.from(selectedIds))}>Re-organize</Button>
-          <Button onClick={() => bulkExport(Array.from(selectedIds))}>Export</Button>
-        </div>
-      )}
-
-      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
-        {data?.map((g) => {
-          const languages = g.languages || (g.language ? g.language.split(',') : []);
-          return (
-            <div key={g.id} className="relative border rounded overflow-hidden">
-              <input
-                type="checkbox"
-                className="absolute top-2 left-2 z-10"
-                checked={selectedIds.has(g.id)}
-                onChange={(e) => toggle(g.id, e.target.checked)}
-              />
-              {g.coverUrl && (
-                <img
-                  src={g.coverUrl}
-                  alt={g.title}
-                  className="w-full aspect-[3/4] object-cover"
-                />
-              )}
-              <div className="p-2 space-y-1">
-                <div className="font-medium leading-tight">{g.title}</div>
-                <small>{!g.available ? "Missing" : g.matchSource === "filename" ? "Unverified" : g.matchSource}</small>
-                <div className="text-xs text-gray-500">
-                  {[g.platform, g.year].filter(Boolean).join(' • ')}
-                </div>
-                <div className="flex flex-wrap gap-1">
-                  {g.region && (
-                    <span className="text-xs bg-gray-200 dark:bg-gray-700 rounded px-1">
-                      {g.region}
-                    </span>
-                  )}
-                  {languages.map((l: string) => (
-                    <span
-                      key={l}
-                      className="text-xs bg-gray-200 dark:bg-gray-700 rounded px-1"
-                    >
-                      {l}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            </div>
-          );
-        })}
+  return <div className="space-y-4">
+    <div className="flex flex-wrap items-center justify-between gap-2"><h1 className="text-xl font-semibold">{t('games')}</h1><Link to="/games/add"><Button>{t('addNew')}</Button></Link></div>
+    <div className="flex flex-wrap items-center gap-2">
+      <select aria-label={t('platform')} className="rounded border bg-white px-3 py-2 text-sm dark:bg-gray-800" value={platformId} onChange={(event) => setPlatformId(event.target.value)}>
+        <option value="">{t('allPlatforms')}</option>
+        {platforms.data?.map((platform) => <option key={platform.id} value={platform.id}>{platform.name}</option>)}
+      </select>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild><Button variant="outline">{t('filters')}</Button></DropdownMenuTrigger>
+        <DropdownMenuContent className="w-72 space-y-2 p-3" align="start" onClick={(event) => event.stopPropagation()}>
+          <label className="block text-sm">{t('search')}<Input value={filters.search} onChange={(event) => setFilters({ ...filters, search: event.target.value })} /></label>
+          <label className="block text-sm">{t('regions')}<Input placeholder={t('commaSeparated')} value={filters.region} onChange={(event) => setFilters({ ...filters, region: event.target.value })} /></label>
+          <div className="flex gap-2">
+            <label className="text-sm">{t('yearFrom')}<Input type="number" value={filters.yearStart} onChange={(event) => setFilters({ ...filters, yearStart: event.target.value })} /></label>
+            <label className="text-sm">{t('yearTo')}<Input type="number" value={filters.yearEnd} onChange={(event) => setFilters({ ...filters, yearEnd: event.target.value })} /></label>
+          </div>
+          <div className="border-t pt-2"><p className="text-sm font-medium">{t('savedViews')}</p>
+            <div className="flex gap-1"><Input aria-label={t('viewName')} value={viewName} onChange={(event) => setViewName(event.target.value)} /><Button onClick={saveView}>{t('save')}</Button></div>
+            {savedViews.map((view) => <div className="flex items-center justify-between" key={view.name}>
+              <button className="text-sm underline" onClick={() => { setFilters(view.filters); setPlatformId(view.platformId); }}>{view.name}</button>
+              <button aria-label={`Delete ${view.name}`} onClick={() => deleteView(view.name)}>×</button>
+            </div>)}
+          </div>
+          <Button variant="ghost" onClick={() => setFilters(emptyFilters)}>{t('clearFilters')}</Button>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <div className="ml-auto flex gap-1" role="group" aria-label="Layout">
+        <Button variant={layout === 'tiles' ? 'default' : 'outline'} onClick={() => setLayout('tiles')}>{t('tiles')}</Button>
+        <Button variant={layout === 'rows' ? 'default' : 'outline'} onClick={() => setLayout('rows')}>{t('rows')}</Button>
       </div>
     </div>
-  );
+    {games.isLoading && <p>{t('loadingGames')}</p>}
+    {games.data?.length === 0 && <p className="text-gray-500">{t('noGames')}</p>}
+    {games.data && games.data.length > 0 && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={selectedIds.length === games.data.length} onChange={(event) => setSelectedIds(event.target.checked ? games.data!.map((game) => game.id) : [])} />{t('selectAll')}</label>}
+    {selectedIds.length > 0 && <div className="flex flex-wrap gap-2"><Button onClick={() => toast(`Match ${selectedIds.length} games`)}>{t('matchSelection')}</Button><Button onClick={() => bulk('rescan')}>{t('rescan')}</Button><Button onClick={() => bulk('organize')}>{t('reorganize')}</Button><Button onClick={() => bulk('export')}>{t('export')}</Button></div>}
+    <div className={layout === 'tiles' ? 'grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6' : 'space-y-2'}>
+      {games.data?.map((game) => <Link key={game.id} to={`/games/${encodeURIComponent(game.id)}`} className={layout === 'tiles' ? 'relative overflow-hidden rounded border hover:border-blue-500' : 'relative flex items-center gap-4 rounded border p-2 pl-8 hover:border-blue-500'}>
+        <input aria-label={`Select ${game.title}`} type="checkbox" checked={selectedIds.includes(game.id)} className="absolute left-2 top-2 z-10" onClick={(event) => { event.preventDefault(); event.stopPropagation(); setSelectedIds((ids) => ids.includes(game.id) ? ids.filter((id) => id !== game.id) : [...ids, game.id]); }} onChange={() => {}} />
+        {game.coverUrl ? <img src={game.coverUrl} alt="" className={layout === 'tiles' ? 'aspect-[3/4] w-full object-cover' : 'h-16 w-12 object-cover'} /> : <div className={layout === 'tiles' ? 'flex aspect-[3/4] items-center justify-center bg-gray-100 text-gray-400 dark:bg-gray-800' : 'flex h-16 w-12 items-center justify-center bg-gray-100 text-gray-400 dark:bg-gray-800'}>🎮</div>}
+        <div className="min-w-0 p-2"><div className="truncate font-medium">{game.title}</div><div className="text-xs text-gray-500">{game.platform}{game.year ? ` · ${game.year}` : ''}</div><div className="text-xs">{game.available ? t('available') : t('noFiles')}</div></div>
+      </Link>)}
+    </div>
+  </div>;
 }
-

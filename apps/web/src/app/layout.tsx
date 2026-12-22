@@ -5,6 +5,8 @@ import { useTranslation } from 'react-i18next';
 import { Libraries } from '../pages/Libraries';
 import { Unmatched } from '../pages/Unmatched';
 import { Games } from '../pages/Games';
+import { GameAdd } from '../pages/GameAdd';
+import { GameDetails } from '../pages/GameDetails';
 import { GamesDuplicates } from '../pages/GamesDuplicates';
 import { Activity } from '../pages/Activity';
 import { Downloads } from '../pages/Downloads';
@@ -110,8 +112,8 @@ export function Layout() {
       >
         <nav className="space-y-1">
           {navItems.map(({ to, label, icon: Icon }) => (
+            <React.Fragment key={to}>
             <NavLink
-              key={to}
               to={to}
               className={({ isActive }) =>
                 cn(
@@ -124,6 +126,8 @@ export function Layout() {
               <Icon className="h-4 w-4" />
               <span>{label}</span>
             </NavLink>
+            {to === '/games' && <NavLink to="/games/add" onClick={() => setSidebarOpen(false)} className={({ isActive }) => cn('ml-8 block rounded px-2 py-1 text-sm hover:bg-gray-200 dark:hover:bg-gray-700', isActive && 'bg-gray-200 font-medium dark:bg-gray-700')}>{t('addNew', { ns: 'nav' })}</NavLink>}
+            </React.Fragment>
           ))}
         </nav>
       </aside>
@@ -170,6 +174,8 @@ export function Layout() {
             <Route path="/libraries" element={<Libraries />} />
           <Route path="/unmatched" element={<Unmatched />} />
           <Route path="/games" element={<Games />} />
+          <Route path="/games/add" element={<GameAdd />} />
+          <Route path="/games/:id" element={<GameDetails />} />
           <Route path="/games/duplicates" element={<GamesDuplicates />} />
           <Route path="/insights" element={<Insights />} />
           <Route path="/activity" element={<Activity />} />

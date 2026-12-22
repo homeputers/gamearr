@@ -21,6 +21,7 @@ model Platform {
   nointroDatUrl   String?    @map("nointro_dat_url")
   activeDatFileId String?    @unique
   activeDatFile   DatFile?   @relation("PlatformActiveDatFile", fields: [activeDatFileId], references: [id])
+  releases        Release[]
 }
 
 model Library {
@@ -59,6 +60,9 @@ model Game {
   title      String
   provider   String
   providerId String
+  year       Int?
+  coverUrl   String?
+  description String?
   releases   Release[]
 
   @@unique([provider, providerId])
@@ -68,6 +72,8 @@ model Release {
   id        String     @id @default(cuid())
   gameId    String
   game      Game       @relation(fields: [gameId], references: [id])
+  platformId String?
+  platform   Platform?  @relation(fields: [platformId], references: [id])
   region    String?
   language  String?
   artifacts Artifact[]

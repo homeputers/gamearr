@@ -3,6 +3,18 @@ import { readSettings } from '@gamearr/shared';
 const TOKEN_URL = 'https://id.twitch.tv/oauth2/token';
 const BASE_URL = 'https://api.igdb.com/v4';
 
+const normalized = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, '');
+
+export async function resolvePlatform(names: string[]): Promise<string> {
+  const data = await igdbFetch('/platforms', 'fields id,name,abbreviation,alternative_name; limit 500;');
+  const candidates = new Set(names.map(normalized));
+  const match = (data ?? []).find((platform: any) =>
+    [platform.name, platform.abbreviation, platform.alternative_name]
+      .some((name) => typeof name === 'string' && candidates.has(normalized(name))));
+  if (!match) throw new Error('This platform could not be matched to an IGDB platform. Add a matching platform alias in Settings.');
+  return String(match.id);
+}
+
 // Platform mapping from RAWG ids or slugs to IGDB platform ids
 const PLATFORM_MAP: Record<string, number> = {
   // Common mappings - both numeric RAWG ids and slugs
@@ -90,7 +102,7 @@ async function searchGame({
   if (!token) {
     return [];
   }
-  const platformId = PLATFORM_MAP[platform];
+  const platformId = resolvePlatformId(platform);
   const filters: string[] = [];
   if (platformId) {
     filters.push(`platforms = (${platformId})`);
@@ -101,7 +113,8 @@ async function searchGame({
     filters.push(`first_release_date >= ${start} & first_release_date <= ${end}`);
   }
   const whereClause = filters.length ? `where ${filters.join(' & ')};` : '';
-  const body = `search "${title}"; ${whereClause} fields id,name,first_release_date,cover.image_id; limit 10;`;
+  const safeTitle = title.replace(/["\\;]/g, ' ');
+  const body = `search "${safeTitle}"; ${whereClause} fields id,name,first_release_date,cover.image_id; limit 10;`;
   const data = await igdbFetch('/games', body);
   if (!Array.isArray(data)) {
     return [];
@@ -165,4 +178,8 @@ async function getGame(id: string): Promise<{
 }
 
 export { searchGame, getGame, PLATFORM_MAP };
+
+export function resolvePlatformId(platform: string) {
+  return platform.startsWith('igdb:') ? Number(platform.slice(5)) : PLATFORM_MAP[platform];
+}
 

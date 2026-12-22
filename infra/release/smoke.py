@@ -66,6 +66,13 @@ def main():
                         pass
                     time.sleep(1)
                 raise RuntimeError('Timed out waiting for ' + path)
+            def has_matched_file(rows, title, source):
+                return any(
+                    game['title'] == title and
+                    any(artifact['matchSource'] == source
+                        for release in game['releases'] for artifact in release['artifacts'])
+                    for game in rows
+                )
             wait('/ready', lambda r: r['db']['status'] == 'ok')
             lib = request('/libraries', {'platformId': 'NES', 'path': '/library'})
             job = request('/libraries/' + lib['id'] + '/scan', {})
@@ -84,7 +91,7 @@ def main():
                     f'Content-Type: application/xml\r\n\r\n{dat}\r\n--{boundary}--\r\n').encode()
             upload = request('/platforms/NES/dat/upload', body, 'multipart/form-data; boundary=' + boundary)
             request('/platforms/NES/dat/' + upload['datFileId'] + '/activate', {})
-            wait('/games', lambda rows: any(r['title'] == 'Sample' and r['matchSource'] == 'dat' for r in rows))
+            wait('/games', lambda rows: has_matched_file(rows, 'Sample', 'dat'))
             assert not request('/artifacts/unmatched')
             print('Packaged scan and DAT verification passed', flush=True)
             if '--large-file' in sys.argv:
@@ -155,7 +162,7 @@ def main():
                     subprocess.run([sys.executable, 'infra/release/manage.py', 'restore', str(backup)], env=restore_env, check=True)
                     address = subprocess.check_output(restored + ['port', 'web', '5173'], env=restore_env, text=True).strip()
                     base = 'http://' + address + '/api'
-                    wait('/games', lambda rows: any(r['matchSource'] == 'dat' and r['title'] == 'Sample' for r in rows))
+                    wait('/games', lambda rows: has_matched_file(rows, 'Sample', 'dat'))
                     assert hashlib.sha1((restore / 'library' / 'sample.nes').read_bytes()).hexdigest() == checksum
                     if full:
                         assert request('/settings/downloads/qbit')['passwordConfigured']

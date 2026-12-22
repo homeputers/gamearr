@@ -18,7 +18,9 @@ async function bootstrap() {
 
   app.use(helmet());
   app.enableCors({
-    origin: process.env.FRONTEND_URL || 'http://localhost:5173',
+    origin: process.env.NODE_ENV === 'production'
+      ? (process.env.FRONTEND_URL || 'http://localhost:5173')
+      : [process.env.FRONTEND_URL, 'http://127.0.0.1:5174', 'http://localhost:5174', 'http://localhost:5173'].filter(Boolean) as string[],
   });
 
   const authToken = process.env.AUTH_TOKEN;
@@ -49,6 +51,10 @@ async function bootstrap() {
     withCorrelationId(() => next(), (req as any).id),
   );
   await app.listen(3000);
+  logger.info('API listening on port 3000');
 }
 
-bootstrap();
+bootstrap().catch((error) => {
+  logger.error({ error }, 'API failed to start');
+  process.exit(1);
+});

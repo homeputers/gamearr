@@ -111,12 +111,22 @@ export interface paths {
   };
   "/games": {
     get: operations["GameController_findAll"];
+    post: operations["GameController_add"];
   };
   "/games/duplicates": {
     get: operations["GameController_duplicates"];
   };
   "/games/duplicates/apply": {
     post: operations["GameController_applyDuplicates"];
+  };
+  "/games/metadata/search": {
+    get: operations["GameController_searchMetadata"];
+  };
+  "/games/possible-matches": {
+    get: operations["GameController_possibleMatches"];
+  };
+  "/games/{id}": {
+    get: operations["GameController_findOne"];
   };
   "/settings/organize": {
     get: operations["SettingsController_getOrganize"];
@@ -590,6 +600,13 @@ export interface operations {
       };
     };
   };
+  GameController_add: {
+    responses: {
+      201: {
+        content: never;
+      };
+    };
+  };
   GameController_duplicates: {
     responses: {
       200: {
@@ -600,6 +617,44 @@ export interface operations {
   GameController_applyDuplicates: {
     responses: {
       201: {
+        content: never;
+      };
+    };
+  };
+  GameController_searchMetadata: {
+    parameters: {
+      query: {
+        platformId: string;
+        q: string;
+      };
+    };
+    responses: {
+      200: {
+        content: never;
+      };
+    };
+  };
+  GameController_possibleMatches: {
+    parameters: {
+      query: {
+        platformId: string;
+        title: string;
+      };
+    };
+    responses: {
+      200: {
+        content: never;
+      };
+    };
+  };
+  GameController_findOne: {
+    parameters: {
+      path: {
+        id: string;
+      };
+    };
+    responses: {
+      200: {
         content: never;
       };
     };
