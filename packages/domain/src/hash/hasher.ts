@@ -1,6 +1,7 @@
 // @ts-nocheck
 import { createHash } from 'node:crypto';
 import { createReadStream, promises as fs } from 'node:fs';
+import type { Readable } from 'node:stream';
 
 export interface HashResult {
   size: number;
@@ -24,21 +25,27 @@ function updateCrc(crc: number, buf: Buffer): number {
   return crc;
 }
 
-export async function hashFile(filePath: string): Promise<HashResult> {
-  const stat = await fs.stat(filePath);
+export function hashStream(stream: Readable): Promise<HashResult> {
   const sha1 = createHash('sha1');
   let crc = 0xffffffff;
+  let size = 0;
 
-  return await new Promise<HashResult>((resolve, reject) => {
-    const stream = createReadStream(filePath);
+  return new Promise<HashResult>((resolve, reject) => {
     stream.on('data', (chunk: Buffer) => {
       sha1.update(chunk);
       crc = updateCrc(crc, chunk);
+      size += chunk.length;
     });
     stream.on('error', reject);
     stream.on('end', () => {
       const crcHex = ((crc ^ 0xffffffff) >>> 0).toString(16).padStart(8, '0');
-      resolve({ size: stat.size, crc32: crcHex, sha1: sha1.digest('hex') });
+      resolve({ size, crc32: crcHex, sha1: sha1.digest('hex') });
     });
   });
+}
+
+export async function hashFile(filePath: string): Promise<HashResult> {
+  const stat = await fs.stat(filePath);
+  const result = await hashStream(createReadStream(filePath));
+  return { ...result, size: stat.size };
 }

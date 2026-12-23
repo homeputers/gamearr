@@ -17,6 +17,7 @@ import { SupportModule } from './support/support.module.js';
 import { SearchModule } from './search/search.module.js';
 import { OrganizeModule } from './organize/organize.module.js';
 import { IndexersModule } from './indexers/indexers.module.js';
+import { ManualImportModule } from './manual-import/manual-import.module.js';
 
 @Module({
   imports: [
@@ -38,6 +39,7 @@ import { IndexersModule } from './indexers/indexers.module.js';
     SearchModule,
     OrganizeModule,
     IndexersModule,
+    ManualImportModule,
   ],
 })
 export class AppModule {}

@@ -1,19 +1,9 @@
-import { Injectable, Inject, BadRequestException, NotFoundException } from '@nestjs/common';
+import { Injectable, Inject, BadRequestException, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { pickWinner } from '@gamearr/domain';
-import { tgdb } from '@gamearr/adapters';
-import { rawg, igdb } from '@gamearr/adapters';
-import { readSettings } from '@gamearr/shared';
-
-type MetadataProvider = 'tgdb' | 'rawg' | 'igdb';
-type MetadataResult = { provider: MetadataProvider; id: string; title: string; year?: number; coverUrl?: string; description?: string };
-
-const platformIds: Record<string, { rawg: string; igdb: string }> = {
-  NES: { rawg: '49', igdb: '18' },
-  SNES: { rawg: '79', igdb: '19' },
-  N64: { rawg: '83', igdb: '4' },
-  GEN: { rawg: '167', igdb: '29' },
-};
+import { rawg, igdb, searchGameMetadata, type MetadataProvider } from '@gamearr/adapters';
+import { config } from '@gamearr/shared';
+import { Queue } from 'bullmq';
 
 interface GameFilters {
   platforms?: string[];
@@ -94,34 +84,37 @@ export class GameService {
     if (!name?.trim()) throw new BadRequestException('Enter a game name');
     const platform = await this.prisma.platform.findUnique({ where: { id: platformId } });
     if (!platform) throw new NotFoundException('Platform not found');
-    const settings = await readSettings();
-    const configured = settings.providers;
-    const searches: { provider: MetadataProvider; run: () => Promise<Omit<MetadataResult, 'provider'>[]> }[] = [];
-    const platformNames = [platform.id, platform.name, ...platform.aliases];
-    if (configured.tgdbApiKey) searches.push({ provider: 'tgdb', run: async () => {
-      const id = await tgdb.resolvePlatform(platformNames);
-      return tgdb.searchGame(name.trim(), id);
-    } });
-    const mapped = platformIds[platform.id];
-    if (configured.rawgKey) searches.push({ provider: 'rawg', run: async () => {
-      const id = mapped?.rawg ?? await rawg.resolvePlatform(platformNames);
-      return rawg.searchGame({ title: name.trim(), platform: id });
-    } });
-    if (configured.igdbClientId && configured.igdbClientSecret) searches.push({ provider: 'igdb', run: async () => {
-      const id = mapped?.igdb ?? await igdb.resolvePlatform(platformNames);
-      return igdb.searchGame({ title: name.trim(), platform: `igdb:${id}` });
-    } });
-    if (!searches.length) throw new BadRequestException('Configure a metadata provider for this platform in Settings.');
-    const settled = await Promise.allSettled(searches.map(({ run }) => run()));
-    const results: MetadataResult[] = [];
-    const warnings: string[] = [];
-    settled.forEach((outcome, index) => {
-      const provider = searches[index].provider;
-      if (outcome.status === 'fulfilled') results.push(...outcome.value.map((result) => ({ ...result, provider })));
-      else warnings.push(`${provider.toUpperCase()}: ${(outcome.reason as Error).message}`);
-    });
-    if (warnings.length === searches.length) throw new BadRequestException(warnings.join(' '));
+    const { results, warnings } = await searchGameMetadata(platform, name);
+    if (warnings.length && results.length === 0) throw new BadRequestException(warnings.join(' '));
     return { results, warnings };
+  }
+
+  async refreshMetadata(body: { ids?: string[]; all?: boolean }) {
+    let targets: { gameId: string; platformId: string }[];
+    if (body.all) {
+      const entries = await this.findAll({});
+      targets = entries.map((entry) => ({ gameId: entry.gameId, platformId: entry.platformId }));
+    } else {
+      targets = (body.ids ?? [])
+        .map((id) => {
+          const idx = id.lastIndexOf(':');
+          if (idx <= 0) return null;
+          return { gameId: id.slice(0, idx), platformId: id.slice(idx + 1) };
+        })
+        .filter((target): target is { gameId: string; platformId: string } => target != null);
+    }
+    const seen = new Set<string>();
+    targets = targets.filter((target) => !seen.has(target.gameId) && seen.add(target.gameId));
+    if (!targets.length) throw new BadRequestException('No games to refresh');
+    if (!config.redisUrl) throw new ServiceUnavailableException('Metadata queue unavailable');
+
+    const queue = new Queue('metadata', { connection: { url: config.redisUrl } });
+    try {
+      const job = await queue.add('refresh', { targets });
+      return { status: 'queued', jobId: job.id, count: targets.length };
+    } finally {
+      await queue.close();
+    }
   }
 
   async possibleMatches(platformId: string, title: string) {

@@ -7,6 +7,8 @@ import { scanProcessor } from './processors/scan.js';
 import { hashProcessor } from './processors/hash.js';
 import { datProcessor } from './processors/dat.js';
 import { startDatPrune } from './watchDat.js';
+import { manualImportProcessor } from './processors/manualImport.js';
+import { refreshMetadataProcessor } from './processors/refreshMetadata.js';
 
 if (!config.redisUrl) {
   logger.warn('REDIS_URL is not set, worker disabled');
@@ -22,6 +24,8 @@ export const scanQueue = new Queue('scan', connection);
 export const hashQueue = new Queue('hash', connection);
 export const importQueue = new Queue('import', connection);
 export const datQueue = new Queue('dat', connection);
+export const manualImportQueue = new Queue('manual-import', connection);
+export const metadataQueue = new Queue('metadata', connection);
 
 new Worker(
   scanQueue.name,
@@ -38,8 +42,18 @@ new Worker(
   (job: any) => withCorrelationId(() => datProcessor(job), job.id),
   connection,
 );
+new Worker(
+  manualImportQueue.name,
+  (job: any) => withCorrelationId(() => manualImportProcessor(job), job.id),
+  connection,
+);
+new Worker(
+  metadataQueue.name,
+  (job: any) => withCorrelationId(() => refreshMetadataProcessor(job), job.id),
+  connection,
+);
 
-logger.info({ queues: [scanQueue.name, hashQueue.name, importQueue.name, datQueue.name] }, 'worker started');
+logger.info({ queues: [scanQueue.name, hashQueue.name, importQueue.name, datQueue.name, manualImportQueue.name, metadataQueue.name] }, 'worker started');
 startDatPrune(datQueue);
 
 const importWorker = new Worker(importQueue.name, importProcessor, connection);
