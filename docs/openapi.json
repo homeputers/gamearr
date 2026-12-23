@@ -916,6 +916,20 @@
         ]
       }
     },
+    "/games/refresh-metadata": {
+      "post": {
+        "operationId": "GameController_refreshMetadata",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Game"
+        ]
+      }
+    },
     "/games/duplicates": {
       "get": {
         "operationId": "GameController_duplicates",
@@ -1422,6 +1436,135 @@
         },
         "tags": [
           "indexers"
+        ]
+      }
+    },
+    "/imports/manual/preview": {
+      "post": {
+        "operationId": "ManualImportController_preview",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "path"
+                ],
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Files in the directory with inferred game mappings"
+          }
+        },
+        "tags": [
+          "manual-import"
+        ]
+      }
+    },
+    "/imports/manual/import": {
+      "post": {
+        "operationId": "ManualImportController_import",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "items"
+                ],
+                "properties": {
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "sourcePath",
+                        "libraryId"
+                      ],
+                      "properties": {
+                        "sourcePath": {
+                          "type": "string"
+                        },
+                        "libraryId": {
+                          "type": "string"
+                        },
+                        "gameId": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "title": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "provider": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "providerId": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "year": {
+                          "type": "number",
+                          "nullable": true
+                        },
+                        "coverUrl": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "region": {
+                          "type": "string",
+                          "nullable": true
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "status",
+                    "jobId"
+                  ],
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "queued"
+                      ]
+                    },
+                    "jobId": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "manual-import"
         ]
       }
     }

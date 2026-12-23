@@ -116,6 +116,9 @@ export interface paths {
     get: operations["GameController_findAll"];
     post: operations["GameController_add"];
   };
+  "/games/refresh-metadata": {
+    post: operations["GameController_refreshMetadata"];
+  };
   "/games/duplicates": {
     get: operations["GameController_duplicates"];
   };
@@ -180,6 +183,12 @@ export interface paths {
   };
   "/indexers/{key}/test": {
     post: operations["IndexersController_test"];
+  };
+  "/imports/manual/preview": {
+    post: operations["ManualImportController_preview"];
+  };
+  "/imports/manual/import": {
+    post: operations["ManualImportController_import"];
   };
 }
 
@@ -633,6 +642,13 @@ export interface operations {
       };
     };
   };
+  GameController_refreshMetadata: {
+    responses: {
+      201: {
+        content: never;
+      };
+    };
+  };
   GameController_duplicates: {
     responses: {
       200: {
@@ -872,6 +888,51 @@ export interface operations {
     responses: {
       201: {
         content: never;
+      };
+    };
+  };
+  ManualImportController_preview: {
+    requestBody: {
+      content: {
+        "application/json": {
+          path: string;
+        };
+      };
+    };
+    responses: {
+      /** @description Files in the directory with inferred game mappings */
+      200: {
+        content: never;
+      };
+    };
+  };
+  ManualImportController_import: {
+    requestBody: {
+      content: {
+        "application/json": {
+          items: ({
+              sourcePath: string;
+              libraryId: string;
+              gameId?: string | null;
+              title?: string | null;
+              provider?: string | null;
+              providerId?: string | null;
+              year?: number | null;
+              coverUrl?: string | null;
+              region?: string | null;
+            })[];
+        };
+      };
+    };
+    responses: {
+      200: {
+        content: {
+          "application/json": {
+            /** @enum {string} */
+            status: "queued";
+            jobId: string;
+          };
+        };
       };
     };
   };

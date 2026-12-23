@@ -20,6 +20,8 @@ export const igdb = {
   resolvePlatform: igdbModule.resolvePlatform,
 };
 export const tgdb = tgdbModule;
+export { searchGameMetadata } from './providers/search.js';
+export type { MetadataProvider, MetadataSearchResult, MetadataPlatform } from './providers/search.js';
 export const emulationstation = {
   exportAll: emulationstationModule.exportEmulationStation,
 };

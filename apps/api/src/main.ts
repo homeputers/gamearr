@@ -1,5 +1,6 @@
 import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { pinoHttp } from 'pino-http';
 import type { Request, Response, NextFunction } from 'express';
 import { mkdirSync } from 'node:fs';
@@ -11,7 +12,11 @@ async function bootstrap() {
   // Use a dynamic import to ensure reflect-metadata is loaded before AppModule
   // and its decorators are evaluated.
   const { AppModule } = await import('./app.module.js');
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+
+  // Manual import can submit large item lists (one entry per file in a
+  // directory). Raise the JSON body limit beyond the 100kb default.
+  app.useBodyParser('json', { limit: '25mb' });
 
   mkdirSync(config.paths.datRoot, { recursive: true });
   logger.info({ datRoot: config.paths.datRoot }, 'using dat root');

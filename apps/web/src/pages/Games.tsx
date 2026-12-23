@@ -60,8 +60,18 @@ export function Games() {
     } catch (error) { toast.error((error as Error).message); }
   }
 
+  async function refreshMetadata(ids?: string[]) {
+    try {
+      const result = await apiFetch<{ count: number }>('/games/refresh-metadata', {
+        method: 'POST',
+        body: JSON.stringify(ids ? { ids } : { all: true }),
+      });
+      toast.success(t('metadataRefreshQueuedCount', { count: result.count }));
+    } catch (error) { toast.error((error as Error).message); }
+  }
+
   return <div className="space-y-4">
-    <div className="flex flex-wrap items-center justify-between gap-2"><h1 className="text-xl font-semibold">{t('games')}</h1><Link to="/games/add"><Button>{t('addNew')}</Button></Link></div>
+    <div className="flex flex-wrap items-center justify-between gap-2"><h1 className="text-xl font-semibold">{t('games')}</h1><div className="flex gap-2"><Button variant="outline" onClick={() => refreshMetadata()}>{t('refreshAllMetadata')}</Button><Link to="/games/add"><Button>{t('addNew')}</Button></Link></div></div>
     <div className="flex flex-wrap items-center gap-2">
       <select aria-label={t('platform')} className="rounded border bg-white px-3 py-2 text-sm dark:bg-gray-800" value={platformId} onChange={(event) => setPlatformId(event.target.value)}>
         <option value="">{t('allPlatforms')}</option>
@@ -94,7 +104,7 @@ export function Games() {
     {games.isLoading && <p>{t('loadingGames')}</p>}
     {games.data?.length === 0 && <p className="text-gray-500">{t('noGames')}</p>}
     {games.data && games.data.length > 0 && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={selectedIds.length === games.data.length} onChange={(event) => setSelectedIds(event.target.checked ? games.data!.map((game) => game.id) : [])} />{t('selectAll')}</label>}
-    {selectedIds.length > 0 && <div className="flex flex-wrap gap-2"><Button onClick={() => toast(`Match ${selectedIds.length} games`)}>{t('matchSelection')}</Button><Button onClick={() => bulk('rescan')}>{t('rescan')}</Button><Button onClick={() => bulk('organize')}>{t('reorganize')}</Button><Button onClick={() => bulk('export')}>{t('export')}</Button></div>}
+    {selectedIds.length > 0 && <div className="flex flex-wrap gap-2"><Button onClick={() => toast(`Match ${selectedIds.length} games`)}>{t('matchSelection')}</Button><Button onClick={() => bulk('rescan')}>{t('rescan')}</Button><Button onClick={() => bulk('organize')}>{t('reorganize')}</Button><Button onClick={() => bulk('export')}>{t('export')}</Button><Button onClick={() => refreshMetadata(selectedIds)}>{t('refreshMetadata')}</Button></div>}
     <div className={layout === 'tiles' ? 'grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6' : 'space-y-2'}>
       {games.data?.map((game) => <Link key={game.id} to={`/games/${encodeURIComponent(game.id)}`} className={layout === 'tiles' ? 'relative overflow-hidden rounded border hover:border-blue-500' : 'relative flex items-center gap-4 rounded border p-2 pl-8 hover:border-blue-500'}>
         <input aria-label={`Select ${game.title}`} type="checkbox" checked={selectedIds.includes(game.id)} className="absolute left-2 top-2 z-10" onClick={(event) => { event.preventDefault(); event.stopPropagation(); setSelectedIds((ids) => ids.includes(game.id) ? ids.filter((id) => id !== game.id) : [...ids, game.id]); }} onChange={() => {}} />

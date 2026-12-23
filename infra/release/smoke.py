@@ -23,12 +23,13 @@ def main():
                                      input=password.encode()).decode().strip()
     with tempfile.TemporaryDirectory(prefix='gamearr-smoke-') as tmp:
         root = Path(tmp)
-        for folder in ('library', 'data', 'downloads'):
+        for folder in ('library', 'data', 'downloads', 'import'):
             (root / folder).mkdir()
         fixture = root / 'library' / 'sample.nes'
         fixture.write_bytes(b'Synthetic NES fixture')
         env = dict(os.environ, DATA_ROOT=str(root / 'data'), LIB_ROOT=str(root / 'library'),
-                   DOWNLOADS_ROOT=str(root / 'downloads'), WEB_PORT='0', WEB_BIND='127.0.0.1',
+                   DOWNLOADS_ROOT=str(root / 'downloads'), IMPORT_ROOT=str(root / 'import'),
+                   WEB_PORT='0', WEB_BIND='127.0.0.1',
                    POSTGRES_PASSWORD=secrets.token_hex(), AUTH_TOKEN=secrets.token_hex(),
                    SETTINGS_KEY=secrets.token_hex(), ADMIN_PASSWORD_HASH=hashed)
         compose = ['docker', 'compose', '--env-file', '/dev/null', '-p', 'gamearr-test-' + secrets.token_hex(4)]

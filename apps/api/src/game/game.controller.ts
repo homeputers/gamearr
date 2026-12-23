@@ -24,6 +24,11 @@ export class GameController {
     });
   }
 
+  @Post('refresh-metadata')
+  refreshMetadata(@Body() body: { ids?: string[]; all?: boolean }) {
+    return this.service.refreshMetadata(body);
+  }
+
   @Get('duplicates')
   duplicates() {
     return this.service.findDuplicates();

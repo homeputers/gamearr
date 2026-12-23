@@ -55,7 +55,18 @@ services:
     build: {context: ., dockerfile: apps/api/Dockerfile}
     environment: *runtime
     restart: unless-stopped
-    volumes: *api_storage
+    volumes:
+      - *data_mount
+      - type: bind
+        source: ${LIB_ROOT:-./lib}
+        target: /library
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${IMPORT_ROOT:-./import}
+        target: /import
+        read_only: true
+        bind: {create_host_path: false}
     healthcheck:
       test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/ready',{signal:AbortSignal.timeout(3000)}).then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
       interval: 5s
@@ -79,6 +90,10 @@ services:
         source: ${DOWNLOADS_ROOT:-./downloads}
         target: /downloads
         read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${IMPORT_ROOT:-./import}
+        target: /import
         bind: {create_host_path: false}
     depends_on: *ready
   web:

@@ -13,6 +13,7 @@ Use the root Compose file and [installation guide](installing.md).
 | `DOWNLOADS_ROOT` | Host directory containing qBittorrent payloads, mounted read-only at `/downloads` in the worker. |
 | `QBIT_REMOTE_ROOT` | Absolute path reported by qBittorrent for the same payload directory. |
 | `DATA_ROOT` | Host directory for settings, DAT files, and activity history, mounted at `/data`. |
+| `IMPORT_ROOT` | Optional host directory for manual-import sources, mounted read-only at `/import` in the API and read-write at `/import` in the worker. Manual import can only read paths visible to both the API and the worker, so point the source path at a directory under this mount (or another path mounted into both services). |
 | `WEB_BIND` | Host bind address. Defaults to loopback. |
 | `WEB_PORT` | Host port. Defaults to 5173. |
 | `MAX_DAT_UPLOAD_MB` | Maximum DAT upload size. Defaults to 512. |
