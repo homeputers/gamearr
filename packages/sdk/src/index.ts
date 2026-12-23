@@ -146,6 +146,10 @@ export interface paths {
     get: operations["SettingsController_getQbit"];
     put: operations["SettingsController_setQbit"];
   };
+  "/settings/emulation": {
+    get: operations["SettingsController_getEmulation"];
+    put: operations["SettingsController_setEmulation"];
+  };
   "/providers/test": {
     post: operations["ProvidersController_test"];
   };
@@ -189,6 +193,9 @@ export interface paths {
   };
   "/imports/manual/import": {
     post: operations["ManualImportController_import"];
+  };
+  "/artifacts/{id}/rom": {
+    get: operations["ArtifactsController_rom"];
   };
 }
 
@@ -743,6 +750,20 @@ export interface operations {
       };
     };
   };
+  SettingsController_getEmulation: {
+    responses: {
+      200: {
+        content: never;
+      };
+    };
+  };
+  SettingsController_setEmulation: {
+    responses: {
+      200: {
+        content: never;
+      };
+    };
+  };
   ProvidersController_test: {
     responses: {
       201: {
@@ -933,6 +954,18 @@ export interface operations {
             jobId: string;
           };
         };
+      };
+    };
+  };
+  ArtifactsController_rom: {
+    parameters: {
+      path: {
+        id: string;
+      };
+    };
+    responses: {
+      200: {
+        content: never;
       };
     };
   };
