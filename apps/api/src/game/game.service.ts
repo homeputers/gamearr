@@ -63,13 +63,16 @@ export class GameService {
         };
         entry.available ||= artifacts.some((artifact: any) => artifact.available);
         entry.releases.push({ id: release.id, region: release.region, language: release.language,
-          artifacts: artifacts.map((artifact: any) => ({ id: artifact.id, path: artifact.path, available: artifact.available, matchSource: artifact.matchSource })) });
+          artifacts: artifacts.map((artifact: any) => ({ id: artifact.id, path: artifact.path, available: artifact.available, matchSource: artifact.matchSource, preferred: artifact.preferred ?? false })) });
         grouped.set(key, entry);
       }
     }
-    const platformsById = new Map((await this.prisma.platform.findMany()).map((platform) => [platform.id, platform.name]));
+    const platformsById = new Map((await this.prisma.platform.findMany()).map((platform) => [platform.id, platform]));
     return [...grouped.values()]
-      .map((entry) => ({ ...entry, platform: platformsById.get(entry.platformId) ?? entry.platformId }))
+      .map((entry) => {
+        const platform = platformsById.get(entry.platformId);
+        return { ...entry, platform: platform?.name ?? entry.platformId, emulatorCore: platform?.emulatorCore ?? null };
+      })
       .sort((a, b) => a.title.localeCompare(b.title) || a.platform.localeCompare(b.platform));
   }
 

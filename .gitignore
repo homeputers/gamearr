@@ -7,3 +7,7 @@ dist
 v8-compile-cache*
 logs
 __pycache__/
+
+# EmulatorJS (GPL-3.0) assets are user-supplied and must not be committed.
+/emulatorjs/
+apps/web/public/emulatorjs/

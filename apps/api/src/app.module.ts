@@ -18,6 +18,7 @@ import { SearchModule } from './search/search.module.js';
 import { OrganizeModule } from './organize/organize.module.js';
 import { IndexersModule } from './indexers/indexers.module.js';
 import { ManualImportModule } from './manual-import/manual-import.module.js';
+import { ArtifactsModule } from './artifacts/artifacts.module.js';
 
 @Module({
   imports: [
@@ -40,6 +41,7 @@ import { ManualImportModule } from './manual-import/manual-import.module.js';
     OrganizeModule,
     IndexersModule,
     ManualImportModule,
+    ArtifactsModule,
   ],
 })
 export class AppModule {}

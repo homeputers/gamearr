@@ -19,6 +19,11 @@ const downloadClientSchema = z.object({
   label: z.string().optional(),
 });
 
+const emulationSchema = z.object({
+  enabled: z.boolean().default(true),
+  dataPath: z.string().default('/emulatorjs/'),
+});
+
 const settingsSchema = z.object({
   organizeTemplate: z.string().default('${game}${disc? ` (Disc ${disc})`:``}'),
   providers: providerSchema.default({}),
@@ -30,6 +35,7 @@ const settingsSchema = z.object({
     })
     .default({ qbittorrent: {}, transmission: {}, sab: {} }),
   features: z.record(z.string(), z.boolean()).default({}),
+  emulation: emulationSchema.default({ enabled: true, dataPath: '/emulatorjs/' }),
 });
 
 export type Settings = z.infer<typeof settingsSchema>;

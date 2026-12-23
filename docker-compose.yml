@@ -104,6 +104,12 @@ services:
     environment:
       ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH:?set ADMIN_PASSWORD_HASH}
       AUTH_TOKEN: ${AUTH_TOKEN}
+    volumes:
+      - type: bind
+        source: ${EMULATORJS_ROOT:-./emulatorjs}
+        target: /srv/emulatorjs
+        read_only: true
+        bind: {create_host_path: true}
     depends_on: [api]
 volumes:
   postgres_data:
