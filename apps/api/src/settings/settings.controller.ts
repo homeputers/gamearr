@@ -37,5 +37,15 @@ export class SettingsController {
   setQbit(@Body() body: any) {
     return this.service.setQbit(body);
   }
+
+  @Get('emulation')
+  getEmulation() {
+    return this.service.getEmulation();
+  }
+
+  @Put('emulation')
+  setEmulation(@Body() body: { emulation?: { enabled?: boolean; dataPath?: string } }) {
+    return this.service.setEmulation(body);
+  }
 }
 

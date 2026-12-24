@@ -21,6 +21,7 @@ model Platform {
   nointroDatUrl   String?    @map("nointro_dat_url")
   activeDatFileId String?    @unique
   activeDatFile   DatFile?   @relation("PlatformActiveDatFile", fields: [activeDatFileId], references: [id])
+  emulatorCore    String?    @map("emulator_core")
   releases        Release[]
 }
 

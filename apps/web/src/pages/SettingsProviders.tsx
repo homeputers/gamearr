@@ -30,6 +30,13 @@ interface DownloadClient {
   label?: string;
 }
 
+interface EmulationSettings {
+  emulation: {
+    enabled: boolean;
+    dataPath: string;
+  };
+}
+
 export function SettingsProviders() {
   const { data } = useApiQuery<ProviderSettings>({
     queryKey: ['settings-providers'],
@@ -39,6 +46,11 @@ export function SettingsProviders() {
   const { data: qbData } = useApiQuery<DownloadClient>({
     queryKey: ['settings-qb'],
     path: '/settings/downloads/qbit',
+  });
+
+  const { data: emulationData } = useApiQuery<EmulationSettings>({
+    queryKey: ['settings-emulation'],
+    path: '/settings/emulation',
   });
 
   const [rawgKey, setRawgKey] = useState('');
@@ -51,6 +63,8 @@ export function SettingsProviders() {
   const [sab, setSab] = useState<DownloadClient>({});
 
   const [experimental, setExperimental] = useState(false);
+  const [emulationEnabled, setEmulationEnabled] = useState(true);
+  const [emulationDataPath, setEmulationDataPath] = useState('/emulatorjs/');
 
   useEffect(() => {
     if (data) {
@@ -72,6 +86,13 @@ export function SettingsProviders() {
     }
   }, [qbData]);
 
+  useEffect(() => {
+    if (emulationData) {
+      setEmulationEnabled(emulationData.emulation.enabled);
+      setEmulationDataPath(emulationData.emulation.dataPath);
+    }
+  }, [emulationData]);
+
   const saveProviders = useApiMutation<ProviderSettings, ProviderSettings>((body) => ({
     path: '/settings/providers',
     init: { method: 'PUT', body: JSON.stringify(body) },
@@ -81,6 +102,13 @@ export function SettingsProviders() {
 
   const saveQb = useApiMutation<DownloadClient, DownloadClient>((body) => ({
     path: '/settings/downloads/qbit',
+    init: { method: 'PUT', body: JSON.stringify(body) },
+  }), {
+    onError: (err) => toast.error(err.message),
+  });
+
+  const saveEmulation = useApiMutation<EmulationSettings, { emulation: { enabled: boolean; dataPath: string } }>((body) => ({
+    path: '/settings/emulation',
     init: { method: 'PUT', body: JSON.stringify(body) },
   }), {
     onError: (err) => toast.error(err.message),
@@ -111,6 +139,7 @@ export function SettingsProviders() {
         features: { experimental },
       });
       await saveQb.mutateAsync(qb);
+      await saveEmulation.mutateAsync({ emulation: { enabled: emulationEnabled, dataPath: emulationDataPath } });
       toast('Settings saved');
     } catch {}
   };
@@ -251,6 +280,26 @@ export function SettingsProviders() {
             onChange={(e) => setExperimental(e.target.checked)}
           />
           Enable experimental features
+        </label>
+      </section>
+
+      <section className="space-y-2">
+        <h2 className="text-lg font-medium">Emulation</h2>
+        <label className="flex items-center gap-2">
+          <input
+            type="checkbox"
+            checked={emulationEnabled}
+            onChange={(e) => setEmulationEnabled(e.target.checked)}
+          />
+          Enable in-browser playback
+        </label>
+        <label className="block">
+          EmulatorJS data path
+          <Input
+            placeholder="/emulatorjs/"
+            value={emulationDataPath}
+            onChange={(e) => setEmulationDataPath(e.target.value)}
+          />
         </label>
       </section>
 

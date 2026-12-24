@@ -33,6 +33,7 @@ export class PlatformService {
         id: true,
         name: true,
         aliases: true,
+        emulatorCore: true,
         activeDatFile: {
           select: {
             id: true,
@@ -54,6 +55,7 @@ export class PlatformService {
         id: true,
         name: true,
         aliases: true,
+        emulatorCore: true,
         activeDatFile: {
           select: {
             id: true,
@@ -81,8 +83,8 @@ export class PlatformService {
 
   create(data: CreatePlatformDto) {
     return this.prisma.platform.create({
-      data: { name: data.name, aliases: data.aliases ?? [], extensions: [] },
-      select: { id: true, name: true, aliases: true },
+      data: { name: data.name, aliases: data.aliases ?? [], extensions: [], emulatorCore: data.emulatorCore ?? null },
+      select: { id: true, name: true, aliases: true, emulatorCore: true },
     });
   }
 
@@ -93,8 +95,9 @@ export class PlatformService {
         data: {
           ...(data.name ? { name: data.name } : {}),
           ...(data.aliases ? { aliases: data.aliases } : {}),
+          ...(data.emulatorCore !== undefined ? { emulatorCore: data.emulatorCore } : {}),
         },
-        select: { id: true, name: true, aliases: true },
+        select: { id: true, name: true, aliases: true, emulatorCore: true },
       });
     } catch (err: any) {
       if (err instanceof PrismaClientKnownRequestError && err.code === 'P2025') {

@@ -1,5 +1,5 @@
 import { useParams, Link } from 'react-router-dom';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useApiQuery, useApiMutation, ApiError } from '../lib/api';
 import { getToken } from '../lib/token';
 import { Button } from '../components/ui/button';
@@ -19,8 +19,11 @@ interface DatFile {
 interface Platform {
   id: string;
   name: string;
+  emulatorCore?: string | null;
   datFiles: DatFile[];
 }
+
+const CORE_OPTIONS = ['nes', 'snes', 'n64', 'gb', 'gba', 'nds', 'vb', 'segaMD', 'segaMS', 'segaGG', 'sega32x', 'atari2600', 'atari5200', 'atari7800', 'lynx', 'jaguar', 'pce', 'ngp', 'ws', 'coleco'];
 
 export function SettingsPlatform() {
   const { id } = useParams<{ id: string }>();
@@ -30,6 +33,25 @@ export function SettingsPlatform() {
   });
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const [showRecheckTip, setShowRecheckTip] = useState(false);
+  const [core, setCore] = useState('');
+
+  useEffect(() => {
+    if (data) setCore(data.emulatorCore ?? '');
+  }, [data]);
+
+  const saveCore = useApiMutation<unknown, { emulatorCore: string | null }>(
+    ({ emulatorCore }) => ({
+      path: `/platforms/${id}`,
+      init: { method: 'PATCH', body: JSON.stringify({ emulatorCore }) },
+    }),
+    {
+      onSuccess: () => {
+        toast('Emulator core saved');
+        refetch();
+      },
+      onError: (err: ApiError) => toast.error(err.message),
+    },
+  );
 
   const activateMutation = useApiMutation<unknown, { datFileId: string }>(
     ({ datFileId }) => ({
@@ -120,6 +142,24 @@ export function SettingsPlatform() {
         </Link>
       </div>
       <h1 className="text-lg font-medium">{data?.name}</h1>
+      <div className="flex items-end gap-2">
+        <label className="block text-sm">
+          Emulator core
+          <select
+            className="ml-2 rounded border bg-white px-2 py-1 text-sm dark:bg-gray-800"
+            value={core}
+            onChange={(e) => setCore(e.target.value)}
+          >
+            <option value="">None</option>
+            {CORE_OPTIONS.map((option) => (
+              <option key={option} value={option}>{option}</option>
+            ))}
+          </select>
+        </label>
+        <Button size="sm" onClick={() => saveCore.mutate({ emulatorCore: core || null })}>
+          Save
+        </Button>
+      </div>
       <div className="space-y-2">
         <input
           type="file"

@@ -82,4 +82,21 @@ export class SettingsService {
     await writeSettings(settings);
     return this.getQbit();
   }
+
+  async getEmulation() {
+    const settings = await readSettings();
+    return { emulation: settings.emulation };
+  }
+
+  async setEmulation(body: { emulation?: { enabled?: boolean; dataPath?: string } }) {
+    const settings = await readSettings();
+    if (body.emulation) {
+      settings.emulation = {
+        enabled: body.emulation.enabled ?? settings.emulation.enabled,
+        dataPath: body.emulation.dataPath ?? settings.emulation.dataPath,
+      };
+    }
+    await writeSettings(settings);
+    return this.getEmulation();
+  }
 }

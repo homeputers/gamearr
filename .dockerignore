@@ -9,3 +9,4 @@ data
 downloads
 lib
 .pnpm-store
+**/emulatorjs
